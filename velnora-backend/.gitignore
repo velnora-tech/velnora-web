@@ -1,0 +1,36 @@
+# Binaries
+*.exe
+*.dll
+*.so
+*.dylib
+api
+
+# Go build cache
+.cache/
+.venv/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Local uploads
+uploads/
+
+# Temporary files
+*.tmp
+test.txt
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Database
+db-data/

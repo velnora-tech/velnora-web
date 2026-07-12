@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Velnora Agency Management Platform</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://unpkg.com/three@0.147.0/build/three.min.js"></script>
+</head>
+<body>
+  <div id="root"></div>
+  
+  <!-- Shared Components -->
+  <script type="text/babel" src="components/API.js?v=7"></script>
+  <script type="text/babel" src="components/Background3D.js?v=7"></script>
+  
+  <!-- Modules -->
+  <script type="text/babel" src="modules/Landing.js?v=7"></script>
+  <script type="text/babel" src="modules/Auth.js?v=7"></script>
+  <script type="text/babel" src="modules/client/Dashboard.js?v=7"></script>
+  <script type="text/babel" src="modules/admin/Dashboard.js?v=7"></script>
+  <script type="text/babel" src="modules/employee/Dashboard.js?v=7"></script>
+  
+  <!-- Main App -->
+  <script type="text/babel" src="app.js?v=7"></script>
+</body>
+</html>
