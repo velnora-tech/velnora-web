@@ -3,7 +3,7 @@
 *.dll
 *.so
 *.dylib
-api
+/api
 
 # Go build cache
 .cache/
