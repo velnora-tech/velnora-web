@@ -1,21 +1,25 @@
 package controller
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"strconv"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/velnora/velnora-backend/internal/domain"
 	"github.com/velnora/velnora-backend/internal/platform/respond"
+	"github.com/velnora/velnora-backend/internal/platform/turnstile"
 )
 
 type CRMCtrl struct {
-	svc domain.CRMService
+	svc    domain.CRMService
+	verify func(context.Context, string, string) error
 }
 
-func NewCRMCtrl(svc domain.CRMService) *CRMCtrl {
-	return &CRMCtrl{svc: svc}
+func NewCRMCtrl(svc domain.CRMService, verify func(context.Context, string, string) error) *CRMCtrl {
+	return &CRMCtrl{svc: svc, verify: verify}
 }
 
 func (c *CRMCtrl) CreateLead(w http.ResponseWriter, r *http.Request) {
@@ -25,13 +29,22 @@ func (c *CRMCtrl) CreateLead(w http.ResponseWriter, r *http.Request) {
 		Company string `json:"company"`
 		Budget  string `json:"budget"`
 		Message string `json:"message"`
+		Token   string `json:"turnstile_token"`
 	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 64<<10)).Decode(&req); err != nil {
 		respond.BadRequest(w, "invalid request body")
 		return
 	}
 	if req.Name == "" || req.Email == "" {
 		respond.BadRequest(w, "name and email are required")
+		return
+	}
+	if err := c.verify(r.Context(), req.Token, "contact"); err != nil {
+		if errors.Is(err, turnstile.ErrRejected) {
+			respond.BadRequest(w, "Verification failed. Complete a fresh security check and try again.")
+		} else {
+			respond.Error(w, http.StatusServiceUnavailable, "Verification is temporarily unavailable. Please try again later.")
+		}
 		return
 	}
 	l, err := c.svc.CreateLead(r.Context(), req.Name, req.Email, req.Company, req.Budget, req.Message)

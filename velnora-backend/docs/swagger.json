@@ -1,1266 +1,938 @@
 {
-    "schemes": [
-        "http",
-        "https"
-    ],
-    "swagger": "2.0",
-    "info": {
-        "description": "Agency management platform for lead tracking, project management, and asset handling",
-        "title": "Velnora Backend API",
-        "contact": {
-            "name": "Velnora Team"
-        },
-        "license": {
-            "name": "Proprietary"
-        },
-        "version": "1.0.0"
+  "schemes": ["http", "https"],
+  "swagger": "2.0",
+  "info": {
+    "title": "Velnora Backend API",
+    "description": "Comprehensive Agency Management & Creative Operations Platform REST API. Every protected endpoint includes an inline Authorization header parameter for seamless direct testing.",
+    "version": "2.0.0",
+    "contact": {
+      "name": "Velnora Engineering Team",
+      "url": "https://www.velnora.studio",
+      "email": "contact@velnora.studio"
     },
-    "host": "localhost:8080",
-    "basePath": "/",
-    "paths": {
-        "/auth/signup": {
-            "post": {
-                "description": "Create a new user account with email, password, name, and role",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Authentication"
-                ],
-                "summary": "Register a new user",
-                "parameters": [
-                    {
-                        "description": "Signup details (email, password, name, role)",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "type": "object"
-                        }
-                    }
-                ],
-                "responses": {
-                    "201": {
-                        "description": "User created",
-                        "schema": {
-                            "type": "object"
-                        }
-                    },
-                    "400": {
-                        "description": "Bad request",
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                }
-            }
-        },
-        "/invoices/{id}/payments": {
-            "post": {
-                "security": [
-                    {
-                        "Bearer": []
-                    }
-                ],
-                "description": "Record a new payment transaction against an invoice",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Finance"
-                ],
-                "summary": "Record payment",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "Invoice ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "description": "Payment details",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "type": "object"
-                        }
-                    }
-                ],
-                "responses": {
-                    "201": {
-                        "description": "Created",
-                        "schema": {
-                            "$ref": "#/definitions/finance.Payment"
-                        }
-                    },
-                    "400": {
-                        "description": "Bad request",
-                        "schema": {
-                            "type": "string"
-                        }
-                    },
-                    "500": {
-                        "description": "Server error",
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                }
-            }
-        },
-        "/kpis/{id}": {
-            "patch": {
-                "description": "Update the current progress value of a KPI",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Projects"
-                ],
-                "summary": "Update project KPI value",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "KPI ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "description": "New value",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "type": "object"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK"
-                    },
-                    "400": {
-                        "description": "Bad request",
-                        "schema": {
-                            "type": "string"
-                        }
-                    },
-                    "500": {
-                        "description": "Server error",
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                }
-            }
-        },
-        "/leads": {
-            "get": {
-                "description": "Retrieve all leads ordered by newest first",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "CRM"
-                ],
-                "summary": "List all leads",
-                "responses": {
-                    "200": {
-                        "description": "List of leads",
-                        "schema": {
-                            "type": "array",
-                            "items": {
-                                "type": "object"
-                            }
-                        }
-                    },
-                    "500": {
-                        "description": "Server error",
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                }
-            },
-            "post": {
-                "description": "Create a new lead with name, email, and company",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "CRM"
-                ],
-                "summary": "Create a new lead",
-                "parameters": [
-                    {
-                        "description": "Lead details",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "type": "object"
-                        }
-                    }
-                ],
-                "responses": {
-                    "201": {
-                        "description": "Lead created",
-                        "schema": {
-                            "type": "object"
-                        }
-                    },
-                    "400": {
-                        "description": "Bad request",
-                        "schema": {
-                            "type": "string"
-                        }
-                    },
-                    "500": {
-                        "description": "Server error",
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                }
-            }
-        },
-        "/leads/{id}/status": {
-            "patch": {
-                "description": "Update a lead's status (new/contacted/proposal/won/lost). Setting to 'won' auto-creates a project.",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "CRM"
-                ],
-                "summary": "Update lead status",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "Lead ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "description": "Status to set",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "type": "object"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK"
-                    },
-                    "400": {
-                        "description": "Bad request",
-                        "schema": {
-                            "type": "string"
-                        }
-                    },
-                    "500": {
-                        "description": "Server error",
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                }
-            }
-        },
-        "/projects": {
-            "get": {
-                "description": "Retrieve all projects ordered by newest first",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Projects"
-                ],
-                "summary": "List all projects",
-                "responses": {
-                    "200": {
-                        "description": "List of projects",
-                        "schema": {
-                            "type": "array",
-                            "items": {
-                                "type": "object"
-                            }
-                        }
-                    },
-                    "500": {
-                        "description": "Server error",
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                }
-            }
-        },
-        "/projects/{id}": {
-            "get": {
-                "description": "Retrieve a specific project details",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Projects"
-                ],
-                "summary": "Get project by ID",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "Project ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Project details",
-                        "schema": {
-                            "type": "object"
-                        }
-                    },
-                    "400": {
-                        "description": "Bad request",
-                        "schema": {
-                            "type": "string"
-                        }
-                    },
-                    "404": {
-                        "description": "Not found",
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                }
-            }
-        },
-        "/projects/{id}/brief": {
-            "get": {
-                "description": "Retrieve onboarding brief responses for a project",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Projects"
-                ],
-                "summary": "Get client brief",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "Project ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/project.ClientBrief"
-                        }
-                    },
-                    "400": {
-                        "description": "Bad request",
-                        "schema": {
-                            "type": "string"
-                        }
-                    },
-                    "404": {
-                        "description": "Not found",
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                }
-            },
-            "post": {
-                "description": "Submit or update onboarding brief responses for a project",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Projects"
-                ],
-                "summary": "Create client brief",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "Project ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "description": "Brief details",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "type": "object"
-                        }
-                    }
-                ],
-                "responses": {
-                    "201": {
-                        "description": "Created",
-                        "schema": {
-                            "$ref": "#/definitions/project.ClientBrief"
-                        }
-                    },
-                    "400": {
-                        "description": "Bad request",
-                        "schema": {
-                            "type": "string"
-                        }
-                    },
-                    "500": {
-                        "description": "Server error",
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                }
-            }
-        },
-        "/projects/{id}/invoices": {
-            "get": {
-                "security": [
-                    {
-                        "Bearer": []
-                    }
-                ],
-                "description": "Retrieve all invoices logged for a project",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Finance"
-                ],
-                "summary": "List project invoices",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "Project ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "type": "array",
-                            "items": {
-                                "$ref": "#/definitions/finance.Invoice"
-                            }
-                        }
-                    },
-                    "400": {
-                        "description": "Bad request",
-                        "schema": {
-                            "type": "string"
-                        }
-                    },
-                    "500": {
-                        "description": "Server error",
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                }
-            },
-            "post": {
-                "security": [
-                    {
-                        "Bearer": []
-                    }
-                ],
-                "description": "Create a new invoice for a project",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Finance"
-                ],
-                "summary": "Create invoice",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "Project ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "description": "Invoice details",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "type": "object"
-                        }
-                    }
-                ],
-                "responses": {
-                    "201": {
-                        "description": "Created",
-                        "schema": {
-                            "$ref": "#/definitions/finance.Invoice"
-                        }
-                    },
-                    "400": {
-                        "description": "Bad request",
-                        "schema": {
-                            "type": "string"
-                        }
-                    },
-                    "500": {
-                        "description": "Server error",
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                }
-            }
-        },
-        "/projects/{id}/kpis": {
-            "post": {
-                "description": "Add a campaign metrics tracker to a project",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Projects"
-                ],
-                "summary": "Add project KPI",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "Project ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "description": "KPI details",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "type": "object"
-                        }
-                    }
-                ],
-                "responses": {
-                    "201": {
-                        "description": "Created",
-                        "schema": {
-                            "$ref": "#/definitions/project.ProjectKPI"
-                        }
-                    },
-                    "400": {
-                        "description": "Bad request",
-                        "schema": {
-                            "type": "string"
-                        }
-                    },
-                    "500": {
-                        "description": "Server error",
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                }
-            }
-        },
-        "/projects/{id}/meetings": {
-            "get": {
-                "description": "Retrieve all meetings logged for a project",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Projects"
-                ],
-                "summary": "List meeting notes",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "Project ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "type": "array",
-                            "items": {
-                                "$ref": "#/definitions/project.MeetingNote"
-                            }
-                        }
-                    },
-                    "400": {
-                        "description": "Bad request",
-                        "schema": {
-                            "type": "string"
-                        }
-                    },
-                    "500": {
-                        "description": "Server error",
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                }
-            },
-            "post": {
-                "description": "Log a new meeting note for a project",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Projects"
-                ],
-                "summary": "Add meeting note",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "Project ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "description": "Meeting details",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "type": "object"
-                        }
-                    }
-                ],
-                "responses": {
-                    "201": {
-                        "description": "Created",
-                        "schema": {
-                            "$ref": "#/definitions/project.MeetingNote"
-                        }
-                    },
-                    "400": {
-                        "description": "Bad request",
-                        "schema": {
-                            "type": "string"
-                        }
-                    },
-                    "500": {
-                        "description": "Server error",
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                }
-            }
-        },
-        "/projects/{id}/tasks": {
-            "post": {
-                "description": "Create a new task in a project with todo status",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Projects"
-                ],
-                "summary": "Add task to project",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "Project ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "description": "Task details",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "type": "object"
-                        }
-                    }
-                ],
-                "responses": {
-                    "201": {
-                        "description": "Task created",
-                        "schema": {
-                            "type": "object"
-                        }
-                    },
-                    "400": {
-                        "description": "Bad request",
-                        "schema": {
-                            "type": "string"
-                        }
-                    },
-                    "500": {
-                        "description": "Server error",
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                }
-            }
-        },
-        "/projects/{id}/tickets": {
-            "get": {
-                "security": [
-                    {
-                        "Bearer": []
-                    }
-                ],
-                "description": "Retrieve all support tickets logged under a project",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Support"
-                ],
-                "summary": "List project support tickets",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "Project ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "type": "array",
-                            "items": {
-                                "$ref": "#/definitions/support.SupportTicket"
-                            }
-                        }
-                    },
-                    "400": {
-                        "description": "Bad request",
-                        "schema": {
-                            "type": "string"
-                        }
-                    },
-                    "500": {
-                        "description": "Server error",
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                }
-            },
-            "post": {
-                "security": [
-                    {
-                        "Bearer": []
-                    }
-                ],
-                "description": "Open a new support ticket under a project",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Support"
-                ],
-                "summary": "Create support ticket",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "Project ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "description": "Ticket details",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "type": "object"
-                        }
-                    }
-                ],
-                "responses": {
-                    "201": {
-                        "description": "Created",
-                        "schema": {
-                            "$ref": "#/definitions/support.SupportTicket"
-                        }
-                    },
-                    "400": {
-                        "description": "Bad request",
-                        "schema": {
-                            "type": "string"
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {
-                            "type": "string"
-                        }
-                    },
-                    "500": {
-                        "description": "Server error",
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                }
-            }
-        },
-        "/projects/{projectID}/assets": {
-            "post": {
-                "description": "Upload a file to project with pending approval status",
-                "consumes": [
-                    "multipart/form-data"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Assets"
-                ],
-                "summary": "Upload an asset to a project",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "Project ID",
-                        "name": "projectID",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "type": "file",
-                        "description": "File to upload",
-                        "name": "file",
-                        "in": "formData",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "201": {
-                        "description": "Asset created",
-                        "schema": {
-                            "type": "object"
-                        }
-                    },
-                    "400": {
-                        "description": "Bad request",
-                        "schema": {
-                            "type": "string"
-                        }
-                    },
-                    "500": {
-                        "description": "Server error",
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                }
-            }
-        },
-        "/tasks/{id}/status": {
-            "patch": {
-                "description": "Update task status (todo/in_progress/done)",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Projects"
-                ],
-                "summary": "Update task status",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "Task ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "description": "Status to set",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "type": "object"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK"
-                    },
-                    "400": {
-                        "description": "Bad request",
-                        "schema": {
-                            "type": "string"
-                        }
-                    },
-                    "500": {
-                        "description": "Server error",
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                }
-            }
-        },
-        "/tickets/{id}/messages": {
-            "get": {
-                "security": [
-                    {
-                        "Bearer": []
-                    }
-                ],
-                "description": "Retrieve all conversational reply messages for a support ticket",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Support"
-                ],
-                "summary": "List ticket replies",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "Ticket ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "type": "array",
-                            "items": {
-                                "$ref": "#/definitions/support.TicketMessage"
-                            }
-                        }
-                    },
-                    "400": {
-                        "description": "Bad request",
-                        "schema": {
-                            "type": "string"
-                        }
-                    },
-                    "500": {
-                        "description": "Server error",
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                }
-            },
-            "post": {
-                "security": [
-                    {
-                        "Bearer": []
-                    }
-                ],
-                "description": "Post a conversational reply message to a support ticket",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Support"
-                ],
-                "summary": "Add ticket reply",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "Ticket ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "description": "Message details",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "type": "object"
-                        }
-                    }
-                ],
-                "responses": {
-                    "201": {
-                        "description": "Created",
-                        "schema": {
-                            "$ref": "#/definitions/support.TicketMessage"
-                        }
-                    },
-                    "400": {
-                        "description": "Bad request",
-                        "schema": {
-                            "type": "string"
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {
-                            "type": "string"
-                        }
-                    },
-                    "500": {
-                        "description": "Server error",
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                }
-            }
-        }
-    },
-    "definitions": {
-        "finance.Invoice": {
-            "type": "object",
-            "properties": {
-                "amount": {
-                    "type": "number"
-                },
-                "created_at": {
-                    "type": "string"
-                },
-                "due_date": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "integer"
-                },
-                "project_id": {
-                    "type": "integer"
-                },
-                "status": {
-                    "description": "draft, sent, paid, overdue",
-                    "type": "string"
-                }
-            }
-        },
-        "finance.Payment": {
-            "type": "object",
-            "properties": {
-                "amount": {
-                    "type": "number"
-                },
-                "id": {
-                    "type": "integer"
-                },
-                "invoice_id": {
-                    "type": "integer"
-                },
-                "paid_at": {
-                    "type": "string"
-                },
-                "payment_method": {
-                    "type": "string"
-                },
-                "transaction_id": {
-                    "type": "string"
-                }
-            }
-        },
-        "project.ClientBrief": {
-            "type": "object",
-            "properties": {
-                "audience_profile": {
-                    "type": "string"
-                },
-                "competitor_analysis": {
-                    "type": "string"
-                },
-                "created_at": {
-                    "type": "string"
-                },
-                "discovery_notes": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "integer"
-                },
-                "positioning_statement": {
-                    "type": "string"
-                },
-                "project_id": {
-                    "type": "integer"
-                }
-            }
-        },
-        "project.MeetingNote": {
-            "type": "object",
-            "properties": {
-                "action_items": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "created_at": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "integer"
-                },
-                "project_id": {
-                    "type": "integer"
-                },
-                "scheduled_at": {
-                    "type": "string"
-                },
-                "summary": {
-                    "type": "string"
-                },
-                "title": {
-                    "type": "string"
-                }
-            }
-        },
-        "project.ProjectKPI": {
-            "type": "object",
-            "properties": {
-                "current_value": {
-                    "type": "number"
-                },
-                "id": {
-                    "type": "integer"
-                },
-                "name": {
-                    "type": "string"
-                },
-                "project_id": {
-                    "type": "integer"
-                },
-                "target_value": {
-                    "type": "number"
-                },
-                "unit": {
-                    "type": "string"
-                },
-                "updated_at": {
-                    "type": "string"
-                }
-            }
-        },
-        "support.SupportTicket": {
-            "type": "object",
-            "properties": {
-                "created_at": {
-                    "type": "string"
-                },
-                "created_by": {
-                    "type": "integer"
-                },
-                "id": {
-                    "type": "integer"
-                },
-                "project_id": {
-                    "type": "integer"
-                },
-                "status": {
-                    "description": "open, in_progress, resolved",
-                    "type": "string"
-                },
-                "subject": {
-                    "type": "string"
-                }
-            }
-        },
-        "support.TicketMessage": {
-            "type": "object",
-            "properties": {
-                "created_at": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "integer"
-                },
-                "message": {
-                    "type": "string"
-                },
-                "sender_id": {
-                    "type": "integer"
-                },
-                "ticket_id": {
-                    "type": "integer"
-                }
-            }
-        }
-    },
-    "securityDefinitions": {
-        "Bearer": {
-            "description": "JWT token with \"Bearer \" prefix (e.g., \"Bearer eyJhbGc...\")",
-            "type": "apiKey",
-            "name": "Authorization",
-            "in": "header"
-        }
+    "license": {
+      "name": "Proprietary",
+      "url": "https://www.velnora.studio"
     }
+  },
+  "host": "localhost:8080",
+  "basePath": "/",
+  "securityDefinitions": {
+    "Bearer": {
+      "type": "apiKey",
+      "name": "Authorization",
+      "in": "header",
+      "description": "JWT Authorization header. Example: \"Bearer eyJhbGciOiJIUzI1Ni...\""
+    }
+  },
+  "tags": [
+    { "name": "1. 🌐 Public & Onboarding", "description": "Public health check, user registration, authentication login, lead proposal intake, and public pricing" },
+    { "name": "2. 👤 Client Portal (User)", "description": "Client campaign workspaces, creative briefs, 1-click asset approvals, discussion threads, and billing invoices" },
+    { "name": "3. 🛡️ Admin Command Deck", "description": "CRM pipeline, lead qualification/provisioning, pricing package management, invoice creation, and staff sprint assignments" },
+    { "name": "4. 💼 Staff & Operations", "description": "Designer task delivery, daily clock-in/out attendance, leave requests, and S3 file storage" }
+  ],
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": ["1. 🌐 Public & Onboarding"],
+        "summary": "Health Check Probe",
+        "description": "Check if API server and database connections are operational",
+        "produces": ["application/json"],
+        "responses": {
+          "200": { "description": "Server is running smoothly" }
+        }
+      }
+    },
+    "/auth/signup": {
+      "post": {
+        "tags": ["1. 🌐 Public & Onboarding"],
+        "summary": "Register a new client or staff account",
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "required": ["email", "password", "name", "role"],
+              "properties": {
+                "email": { "type": "string", "example": "client@velnora.studio" },
+                "password": { "type": "string", "example": "password123" },
+                "name": { "type": "string", "example": "Tanmay Raj" },
+                "role": { "type": "string", "enum": ["client", "employee", "admin"], "example": "client" },
+                "phone": { "type": "string", "example": "+91 9876543210" },
+                "company": { "type": "string", "example": "Acme Inc" }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "201": { "description": "User created successfully" },
+          "400": { "description": "Validation error or existing email" }
+        }
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "tags": ["1. 🌐 Public & Onboarding"],
+        "summary": "Authenticate user credentials (Get Bearer Token)",
+        "description": "Validates email and password, returning a signed JWT access token for authorization",
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "required": ["email", "password"],
+              "properties": {
+                "email": { "type": "string", "example": "client@velnora.studio" },
+                "password": { "type": "string", "example": "password123" }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": { "description": "Authentication successful" },
+          "401": { "description": "Invalid credentials" }
+        }
+      }
+    },
+    "/auth/oauth-sync": {
+      "post": {
+        "tags": ["1. 🌐 Public & Onboarding"],
+        "summary": "Synchronize OAuth Social or Passkey WebAuthn session",
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "responses": {
+          "200": { "description": "OAuth synced successfully" }
+        }
+      }
+    },
+    "/auth/forgot-password": {
+      "post": {
+        "tags": ["1. 🌐 Public & Onboarding"],
+        "summary": "Request password reset email",
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "required": ["email"],
+              "properties": {
+                "email": { "type": "string", "example": "client@velnora.studio" }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": { "description": "Reset token generated" }
+        }
+      }
+    },
+    "/auth/reset-password": {
+      "post": {
+        "tags": ["1. 🌐 Public & Onboarding"],
+        "summary": "Reset password using token",
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "required": ["token", "password"],
+              "properties": {
+                "token": { "type": "string", "example": "reset_token_abc" },
+                "password": { "type": "string", "example": "newpassword123" }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": { "description": "Password updated" }
+        }
+      }
+    },
+    "/crm/leads": {
+      "post": {
+        "tags": ["1. 🌐 Public & Onboarding"],
+        "summary": "Submit Proposal Wizard / Contact Form Lead",
+        "description": "Public onboarding submission from landing page proposal wizard",
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "required": ["name", "email"],
+              "properties": {
+                "name": { "type": "string", "example": "Tanmay Raj" },
+                "email": { "type": "string", "example": "tanmay@corp.com" },
+                "company": { "type": "string", "example": "Tanmay Raj Corp" },
+                "phone": { "type": "string", "example": "+91 9876543210" },
+                "budget": { "type": "string", "example": "₹23,996" },
+                "timeline": { "type": "string", "example": "Standard (2-4 weeks)" },
+                "requirements": { "type": "string", "example": "Landing page and branding kit" }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "201": { "description": "Lead recorded" }
+        }
+      },
+      "get": {
+        "tags": ["3. 🛡️ Admin Command Deck"],
+        "summary": "List all CRM leads",
+        "security": [{ "Bearer": [] }],
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Bearer <JWT_TOKEN>",
+            "required": true,
+            "type": "string",
+            "default": "Bearer "
+          }
+        ],
+        "responses": {
+          "200": { "description": "Array of leads" }
+        }
+      }
+    },
+    "/pricing": {
+      "get": {
+        "tags": ["1. 🌐 Public & Onboarding"],
+        "summary": "List public pricing services & monthly retainers",
+        "produces": ["application/json"],
+        "responses": {
+          "200": { "description": "Array of pricing services" }
+        }
+      },
+      "post": {
+        "tags": ["3. 🛡️ Admin Command Deck"],
+        "summary": "Create new agency service package",
+        "security": [{ "Bearer": [] }],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Bearer <JWT_TOKEN>",
+            "required": true,
+            "type": "string",
+            "default": "Bearer "
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "required": ["name", "price", "category"],
+              "properties": {
+                "name": { "type": "string", "example": "Business Website" },
+                "category": { "type": "string", "enum": ["single", "monthly"], "example": "single" },
+                "price": { "type": "number", "example": 12499 },
+                "price_suffix": { "type": "string", "example": "onwards" },
+                "features": { "type": "array", "items": { "type": "string" } },
+                "description": { "type": "string" }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "201": { "description": "Service created" }
+        }
+      }
+    },
+    "/blogs": {
+      "get": {
+        "tags": ["1. 🌐 Public & Onboarding"],
+        "summary": "List public blog articles",
+        "produces": ["application/json"],
+        "responses": {
+          "200": { "description": "Array of blog posts" }
+        }
+      },
+      "post": {
+        "tags": ["3. 🛡️ Admin Command Deck"],
+        "summary": "Publish new agency blog post",
+        "security": [{ "Bearer": [] }],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Bearer <JWT_TOKEN>",
+            "required": true,
+            "type": "string",
+            "default": "Bearer "
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "required": ["title", "slug", "content"],
+              "properties": {
+                "title": { "type": "string", "example": "Scaling DTC Brands to $10M ARR" },
+                "slug": { "type": "string", "example": "scaling-dtc-brands" },
+                "excerpt": { "type": "string", "example": "Key growth strategies for modern founders." },
+                "content": { "type": "string", "example": "# How we scaled 50+ DTC brands..." }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "201": { "description": "Article published" }
+        }
+      }
+    },
+    "/me": {
+      "get": {
+        "tags": ["2. 👤 Client Portal (User)"],
+        "summary": "Get authenticated user profile",
+        "security": [{ "Bearer": [] }],
+        "produces": ["application/json"],
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Bearer <JWT_TOKEN>",
+            "required": true,
+            "type": "string",
+            "default": "Bearer "
+          }
+        ],
+        "responses": {
+          "200": { "description": "User profile data" },
+          "401": { "description": "Unauthorized" }
+        }
+      }
+    },
+    "/user/profile": {
+      "put": {
+        "tags": ["2. 👤 Client Portal (User)"],
+        "summary": "Update user profile & company details",
+        "security": [{ "Bearer": [] }],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Bearer <JWT_TOKEN>",
+            "required": true,
+            "type": "string",
+            "default": "Bearer "
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "properties": {
+                "name": { "type": "string", "example": "Tanmay Raj" },
+                "phone": { "type": "string", "example": "+91 9876543210" },
+                "company": { "type": "string", "example": "Acme Inc" }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": { "description": "Profile updated" }
+        }
+      }
+    },
+    "/user/change-password": {
+      "post": {
+        "tags": ["2. 👤 Client Portal (User)"],
+        "summary": "Change password for logged-in user",
+        "security": [{ "Bearer": [] }],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Bearer <JWT_TOKEN>",
+            "required": true,
+            "type": "string",
+            "default": "Bearer "
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "required": ["old_password", "new_password"],
+              "properties": {
+                "old_password": { "type": "string", "example": "password123" },
+                "new_password": { "type": "string", "example": "newpassword123" }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": { "description": "Password updated" }
+        }
+      }
+    },
+    "/projects": {
+      "get": {
+        "tags": ["2. 👤 Client Portal (User)"],
+        "summary": "List client campaign workspaces",
+        "description": "Multi-tenant: Clients only receive their own workspaces matching their user ID.",
+        "security": [{ "Bearer": [] }],
+        "produces": ["application/json"],
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Bearer <JWT_TOKEN>",
+            "required": true,
+            "type": "string",
+            "default": "Bearer "
+          }
+        ],
+        "responses": {
+          "200": { "description": "Array of projects" }
+        }
+      },
+      "post": {
+        "tags": ["2. 👤 Client Portal (User)"],
+        "summary": "Create new client campaign workspace",
+        "security": [{ "Bearer": [] }],
+        "consumes": ["application/json"],
+        "produces": ["application/json"],
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Bearer <JWT_TOKEN>",
+            "required": true,
+            "type": "string",
+            "default": "Bearer "
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "required": ["name"],
+              "properties": {
+                "name": { "type": "string", "example": "Acme Corp - Growth Campaign" },
+                "client_id": { "type": "integer", "example": 26 },
+                "budget": { "type": "number", "example": 48693 },
+                "requirements": { "type": "string", "example": "Full branding overhaul" }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "201": { "description": "Project created" }
+        }
+      }
+    },
+    "/projects/{id}": {
+      "get": {
+        "tags": ["2. 👤 Client Portal (User)"],
+        "summary": "Get workspace details",
+        "security": [{ "Bearer": [] }],
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Bearer <JWT_TOKEN>",
+            "required": true,
+            "type": "string",
+            "default": "Bearer "
+          },
+          { "name": "id", "in": "path", "required": true, "type": "integer" }
+        ],
+        "responses": {
+          "200": { "description": "Project details" }
+        }
+      },
+      "patch": {
+        "tags": ["3. 🛡️ Admin Command Deck"],
+        "summary": "Update workspace status or phase",
+        "security": [{ "Bearer": [] }],
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Bearer <JWT_TOKEN>",
+            "required": true,
+            "type": "string",
+            "default": "Bearer "
+          },
+          { "name": "id", "in": "path", "required": true, "type": "integer" },
+          {
+            "name": "body",
+            "in": "body",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "name": { "type": "string" },
+                "phase": { "type": "string", "enum": ["onboarding", "strategy", "execution", "reporting"] },
+                "status": { "type": "string", "enum": ["active", "completed", "paused"] }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": { "description": "Updated" }
+        }
+      },
+      "delete": {
+        "tags": ["2. 👤 Client Portal (User)"],
+        "summary": "Delete campaign workspace",
+        "security": [{ "Bearer": [] }],
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Bearer <JWT_TOKEN>",
+            "required": true,
+            "type": "string",
+            "default": "Bearer "
+          },
+          { "name": "id", "in": "path", "required": true, "type": "integer" }
+        ],
+        "responses": {
+          "204": { "description": "Deleted" }
+        }
+      }
+    },
+    "/creative-requests": {
+      "get": {
+        "tags": ["2. 👤 Client Portal (User)"],
+        "summary": "List client creative briefs & sprints",
+        "security": [{ "Bearer": [] }],
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Bearer <JWT_TOKEN>",
+            "required": true,
+            "type": "string",
+            "default": "Bearer "
+          }
+        ],
+        "responses": {
+          "200": { "description": "Array of creative requests" }
+        }
+      },
+      "post": {
+        "tags": ["2. 👤 Client Portal (User)"],
+        "summary": "Submit a creative request / brief",
+        "security": [{ "Bearer": [] }],
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Bearer <JWT_TOKEN>",
+            "required": true,
+            "type": "string",
+            "default": "Bearer "
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "required": ["title", "service_type"],
+              "properties": {
+                "project_id": { "type": "integer", "example": 28 },
+                "title": { "type": "string", "example": "Brand Identity Kit" },
+                "service_type": { "type": "string", "example": "Brand Identity Kit" },
+                "description": { "type": "string", "example": "Need logo and color palette" },
+                "priority": { "type": "string", "enum": ["low", "medium", "high", "urgent"], "example": "medium" }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "201": { "description": "Creative brief created" }
+        }
+      }
+    },
+    "/creative-requests/{id}/status": {
+      "patch": {
+        "tags": ["2. 👤 Client Portal (User)"],
+        "summary": "Client 1-Click Approve / Request Revision on brief",
+        "security": [{ "Bearer": [] }],
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Bearer <JWT_TOKEN>",
+            "required": true,
+            "type": "string",
+            "default": "Bearer "
+          },
+          { "name": "id", "in": "path", "required": true, "type": "integer" },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "required": ["status"],
+              "properties": {
+                "status": { "type": "string", "enum": ["approved", "needs_revision"], "example": "approved" }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": { "description": "Status updated" }
+        }
+      }
+    },
+    "/assets": {
+      "get": {
+        "tags": ["2. 👤 Client Portal (User)"],
+        "summary": "List client creative deliverables & assets",
+        "security": [{ "Bearer": [] }],
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Bearer <JWT_TOKEN>",
+            "required": true,
+            "type": "string",
+            "default": "Bearer "
+          }
+        ],
+        "responses": {
+          "200": { "description": "Array of assets" }
+        }
+      }
+    },
+    "/assets/{id}/status": {
+      "patch": {
+        "tags": ["2. 👤 Client Portal (User)"],
+        "summary": "Approve or request revision on creative asset deliverable",
+        "security": [{ "Bearer": [] }],
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Bearer <JWT_TOKEN>",
+            "required": true,
+            "type": "string",
+            "default": "Bearer "
+          },
+          { "name": "id", "in": "path", "required": true, "type": "integer" },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "required": ["status"],
+              "properties": {
+                "status": { "type": "string", "enum": ["pending", "approved", "needs_revision"], "example": "approved" }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": { "description": "Asset review status updated" }
+        }
+      }
+    },
+    "/finance/invoices": {
+      "get": {
+        "tags": ["2. 👤 Client Portal (User)"],
+        "summary": "List invoices & payment receipts",
+        "security": [{ "Bearer": [] }],
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Bearer <JWT_TOKEN>",
+            "required": true,
+            "type": "string",
+            "default": "Bearer "
+          }
+        ],
+        "responses": {
+          "200": { "description": "Array of invoices" }
+        }
+      },
+      "post": {
+        "tags": ["3. 🛡️ Admin Command Deck"],
+        "summary": "Generate a new client billing invoice",
+        "security": [{ "Bearer": [] }],
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Bearer <JWT_TOKEN>",
+            "required": true,
+            "type": "string",
+            "default": "Bearer "
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "required": ["project_id", "amount"],
+              "properties": {
+                "project_id": { "type": "integer", "example": 28 },
+                "amount": { "type": "number", "example": 48693 },
+                "due_date": { "type": "string", "example": "2026-09-15" }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "201": { "description": "Invoice created" }
+        }
+      }
+    },
+    "/support/tickets": {
+      "get": {
+        "tags": ["2. 👤 Client Portal (User)"],
+        "summary": "List client support tickets",
+        "security": [{ "Bearer": [] }],
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Bearer <JWT_TOKEN>",
+            "required": true,
+            "type": "string",
+            "default": "Bearer "
+          }
+        ],
+        "responses": {
+          "200": { "description": "Array of tickets" }
+        }
+      },
+      "post": {
+        "tags": ["2. 👤 Client Portal (User)"],
+        "summary": "Open a support ticket with the agency",
+        "security": [{ "Bearer": [] }],
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Bearer <JWT_TOKEN>",
+            "required": true,
+            "type": "string",
+            "default": "Bearer "
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "required": ["subject", "message"],
+              "properties": {
+                "subject": { "type": "string", "example": "Need domain DNS assistance" },
+                "message": { "type": "string", "example": "Could you provide the A and CNAME records?" }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "201": { "description": "Ticket opened" }
+        }
+      }
+    },
+    "/crm/leads/{id}/won": {
+      "post": {
+        "tags": ["3. 🛡️ Admin Command Deck"],
+        "summary": "Qualify lead, provision client user and project workspace",
+        "security": [{ "Bearer": [] }],
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Bearer <JWT_TOKEN>",
+            "required": true,
+            "type": "string",
+            "default": "Bearer "
+          },
+          { "name": "id", "in": "path", "required": true, "type": "integer" }
+        ],
+        "responses": {
+          "200": { "description": "Lead marked won; workspace provisioned" }
+        }
+      }
+    },
+    "/creative-requests/{id}/assign": {
+      "patch": {
+        "tags": ["3. 🛡️ Admin Command Deck"],
+        "summary": "Assign designer / team member to creative brief sprint",
+        "security": [{ "Bearer": [] }],
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Bearer <JWT_TOKEN>",
+            "required": true,
+            "type": "string",
+            "default": "Bearer "
+          },
+          { "name": "id", "in": "path", "required": true, "type": "integer" },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "required": ["assigned_to"],
+              "properties": {
+                "assigned_to": { "type": "integer", "example": 24 }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": { "description": "Designer assigned" }
+        }
+      }
+    },
+    "/social-captions": {
+      "post": {
+        "tags": ["3. 🛡️ Admin Command Deck"],
+        "summary": "Save AI-generated social media captions",
+        "security": [{ "Bearer": [] }],
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Bearer <JWT_TOKEN>",
+            "required": true,
+            "type": "string",
+            "default": "Bearer "
+          }
+        ],
+        "responses": {
+          "201": { "description": "Caption saved" }
+        }
+      },
+      "get": {
+        "tags": ["3. 🛡️ Admin Command Deck"],
+        "summary": "List saved social captions",
+        "security": [{ "Bearer": [] }],
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Bearer <JWT_TOKEN>",
+            "required": true,
+            "type": "string",
+            "default": "Bearer "
+          }
+        ],
+        "responses": {
+          "200": { "description": "Array of captions" }
+        }
+      }
+    },
+    "/tasks/{id}/status": {
+      "patch": {
+        "tags": ["4. 💼 Staff & Operations"],
+        "summary": "Update staff task progress status",
+        "security": [{ "Bearer": [] }],
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Bearer <JWT_TOKEN>",
+            "required": true,
+            "type": "string",
+            "default": "Bearer "
+          },
+          { "name": "id", "in": "path", "required": true, "type": "integer" },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "required": ["status"],
+              "properties": {
+                "status": { "type": "string", "enum": ["todo", "in_progress", "done"], "example": "done" }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": { "description": "Task status updated" }
+        }
+      }
+    },
+    "/hr/attendance/checkin": {
+      "post": {
+        "tags": ["4. 💼 Staff & Operations"],
+        "summary": "Staff daily punch-card check-in",
+        "security": [{ "Bearer": [] }],
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Bearer <JWT_TOKEN>",
+            "required": true,
+            "type": "string",
+            "default": "Bearer "
+          }
+        ],
+        "responses": {
+          "200": { "description": "Check-in logged" }
+        }
+      }
+    },
+    "/hr/attendance/checkout": {
+      "post": {
+        "tags": ["4. 💼 Staff & Operations"],
+        "summary": "Staff daily punch-card check-out",
+        "security": [{ "Bearer": [] }],
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Bearer <JWT_TOKEN>",
+            "required": true,
+            "type": "string",
+            "default": "Bearer "
+          }
+        ],
+        "responses": {
+          "200": { "description": "Check-out logged" }
+        }
+      }
+    }
+  }
 }

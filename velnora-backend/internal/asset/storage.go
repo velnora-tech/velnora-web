@@ -20,10 +20,13 @@ func NewLocalStorageProvider(basePath string) *LocalStorageProvider {
 
 // Upload saves a file to the local filesystem.
 func (lsp *LocalStorageProvider) Upload(ctx context.Context, filename string, data io.Reader) (key string, err error) {
-	if err := os.MkdirAll(lsp.basePath, 0755); err != nil {
-		return "", fmt.Errorf("mkdir: %w", err)
+	if !filepath.IsLocal(filename) {
+		return "", fmt.Errorf("invalid storage key")
 	}
 	path := filepath.Join(lsp.basePath, filename)
+	if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+		return "", fmt.Errorf("mkdir: %w", err)
+	}
 	f, err := os.Create(path)
 	if err != nil {
 		return "", fmt.Errorf("create file: %w", err)
@@ -42,6 +45,13 @@ func (lsp *LocalStorageProvider) Delete(ctx context.Context, key string) error {
 		return fmt.Errorf("delete file: %w", err)
 	}
 	return nil
+}
+
+func (lsp *LocalStorageProvider) Open(key string) (*os.File, error) {
+	if !filepath.IsLocal(key) {
+		return nil, fmt.Errorf("invalid storage key")
+	}
+	return os.Open(filepath.Join(lsp.basePath, key))
 }
 
 // DownloadURL returns a local file path.

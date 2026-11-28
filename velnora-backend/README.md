@@ -59,13 +59,17 @@ $env:PORT="8080"
 $env:S3_BUCKET="velnora-assets"
 
 3. **Apply migrations:**
-```bash
-# From repo root, copy migration files to container and execute
-$cid = docker-compose ps -q db
-docker cp ./migrations/0001_create_users.up.sql "$($cid):/tmp/"
-docker exec -i $cid psql -U velnora -d velnora -f /tmp/0001_create_users.up.sql
-# Repeat for 0002, 0003, 0004, 0005, 0006...
-```
+
+We provide migration helper scripts to execute all SQL files sequentially:
+*   **On Windows (PowerShell):**
+    ```powershell
+    .\run-migrations.ps1
+    ```
+*   **On macOS/Linux (Bash):**
+    ```bash
+    chmod +x run-migrations.sh
+    ./run-migrations.sh
+    ```
 
 4. **Run API:**
 ```bash
@@ -247,6 +251,8 @@ curl -X PATCH http://localhost:8080/assets/1/status \
 | `JWT_SECRET` | Yes | - | Secret key for JWT signing |
 | `PORT` | No | 8080 | HTTP server port |
 | `S3_BUCKET` | No | - | AWS S3 bucket name (for future S3 implementation) |
+| `DISCORD_WORKFLOW_WEBHOOK_URL` | No | - | Secret URL for a Discord workflow channel |
+| `SUPER_ADMIN_USER_ID` | No | - | Positive database ID of the admin who manages reporting lines and phase owners |
 
 ## Database Schema
 
@@ -292,9 +298,15 @@ Errors are logged with context at server startup/handlers.
 - Triggered on asset upload and status changes
 - Format: `[NOTIFICATION] to: email, subject: ..., body: ...`
 
-**Future Extensions:**
-- Email notifier
-- Webhook notifier
+### Discord workflow updates
+
+1. In Discord, open the staff channel's settings and choose **Integrations → Webhooks → New Webhook**.
+2. Set `DISCORD_WORKFLOW_WEBHOOK_URL` in the backend environment. On Render, use **velnora-backend → Environment**, then deploy this backend version. For local development, use the ignored backend `.env` and restart the API.
+3. Save a project phase change or creative brief progress update in the admin console and confirm that the event appears in the channel.
+
+Authenticated admin actions can post project creation, assignments, status, phase and delivery date changes, task creation and status changes, creative brief creation, assignment, progress, status or deletion, and asset review status changes. Creative briefs can move through Designing, In development, In review, and Completed. Messages include record IDs, changed workflow values, and a link to the admin console. Brief contents, client names and contact details, budgets, and files stay in VELNORA.
+
+The backend queues new changes in PostgreSQL when the webhook is configured. Pending events survive restarts and are retried after delivery errors. A retry can occasionally duplicate a message if Discord received it before the backend could confirm delivery. Existing history is left in the admin console.
 - Slack integration
 
 ## Testing the API
@@ -361,3 +373,10 @@ This updates `docs/swagger.yaml` and `docs/swagger.json` which are automatically
 - [ ] Search/filter capabilities
 - [ ] API versioning
 
+
+### Staff hierarchy and assignment workflow
+
+1. Use an active database-backed admin for the owner. If the only current admin is the legacy environment login (user ID 0), create a staff account through HR, then have the database operator promote that specific account to the admin role. Set the backend's SUPER_ADMIN_USER_ID to that account's positive users.id and sign in with its own credentials.
+2. In **Admin → Staff hierarchy**, set the founder as top level, the co-founder under the founder, and department heads under the co-founder. Set each employee's manager to their department head. Titles and reporting lines can be edited later. Grant admin access from the same screen. A promoted user signs in again to refresh their role.
+3. Assign an active owner to each phase. In **Assignment workflow**, an admin starts an eligible brief in Client contact. The phase owner completes the current phase to move the same brief to the next owner. During Design, the client must approve the submitted design in their Creative briefs workspace before the design owner can hand it off.
+4. Employee workspaces show managed briefs assigned to them or their reporting team. Managers can see their branch, and phase owners can allocate briefs within theirs. The original brief, attachments, discussions, and history follow the assignment. Progress starts at zero for the incoming phase.

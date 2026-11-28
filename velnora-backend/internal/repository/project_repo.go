@@ -15,12 +15,19 @@ type ProjectRepo struct{ pool *pgxpool.Pool }
 func NewProjectRepo(pool *pgxpool.Pool) *ProjectRepo { return &ProjectRepo{pool: pool} }
 
 func (r *ProjectRepo) CreateProject(ctx context.Context, p *domain.Project) error {
-	return r.pool.QueryRow(ctx, `
+	return workflowWrite(ctx, r.pool, func(db workflowDB) error {
+		return db.QueryRow(ctx, `
 		INSERT INTO projects (client_id, name, phase, status, budget, requirements, delivery_date, assigned_to, verification_phase)
 		VALUES (NULLIF($1,0), $2, $3, $4, $5, $6, $7, NULLIF($8,0), $9)
 		RETURNING id, created_at
 	`, p.ClientID, p.Name, p.Phase, p.Status, p.Budget, p.Requirements, p.DeliveryDate, p.AssignedTo, p.VerificationPhase).
-		Scan(&p.ID, &p.CreatedAt)
+			Scan(&p.ID, &p.CreatedAt)
+	})
+}
+
+func (r *ProjectRepo) DeleteProject(ctx context.Context, id int64) (bool, error) {
+	result, err := r.pool.Exec(ctx, "DELETE FROM projects WHERE id = $1", id)
+	return err == nil && result.RowsAffected() != 0, err
 }
 
 func (r *ProjectRepo) GetProject(ctx context.Context, id int64) (*domain.Project, error) {
@@ -56,16 +63,35 @@ func (r *ProjectRepo) ListProjects(ctx context.Context) ([]*domain.Project, erro
 }
 
 func (r *ProjectRepo) AddTask(ctx context.Context, t *domain.Task) error {
-	return r.pool.QueryRow(ctx, `
+	return workflowWrite(ctx, r.pool, func(db workflowDB) error {
+		return db.QueryRow(ctx, `
 		INSERT INTO tasks (project_id, title, status, assignee_id, due_date)
 		VALUES ($1, $2, $3, $4, $5)
 		RETURNING id, created_at
 	`, t.ProjectID, t.Title, t.Status, t.AssigneeID, t.DueDate).Scan(&t.ID, &t.CreatedAt)
+	})
+}
+
+func (r *ProjectRepo) ListTasks(ctx context.Context, projectID int64) ([]*domain.Task, error) {
+	rows, err := r.pool.Query(ctx, `SELECT id, project_id, title, status, assignee_id, due_date, created_at
+		FROM tasks WHERE project_id = $1 ORDER BY id`, projectID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	tasks := make([]*domain.Task, 0)
+	for rows.Next() {
+		task := &domain.Task{}
+		if err := rows.Scan(&task.ID, &task.ProjectID, &task.Title, &task.Status, &task.AssigneeID, &task.DueDate, &task.CreatedAt); err != nil {
+			return nil, err
+		}
+		tasks = append(tasks, task)
+	}
+	return tasks, rows.Err()
 }
 
 func (r *ProjectRepo) UpdateTaskStatus(ctx context.Context, id int64, status string) error {
-	_, err := r.pool.Exec(ctx, `UPDATE tasks SET status = $1 WHERE id = $2`, status, id)
-	return err
+	return workflowExec(ctx, r.pool, `UPDATE tasks SET status = $1 WHERE id = $2`, status, id)
 }
 
 func (r *ProjectRepo) CreateClientBrief(ctx context.Context, cb *domain.ClientBrief) error {
@@ -113,7 +139,7 @@ func (r *ProjectRepo) GetProjectKPIs(ctx context.Context, projectID int64) ([]*d
 		return nil, fmt.Errorf("list kpis: %w", err)
 	}
 	defer rows.Close()
-	var out []*domain.ProjectKPI
+	out := make([]*domain.ProjectKPI, 0)
 	for rows.Next() {
 		k := &domain.ProjectKPI{}
 		if err := rows.Scan(&k.ID, &k.ProjectID, &k.Name, &k.TargetValue, &k.CurrentValue, &k.Unit, &k.UpdatedAt); err != nil {
@@ -121,7 +147,7 @@ func (r *ProjectRepo) GetProjectKPIs(ctx context.Context, projectID int64) ([]*d
 		}
 		out = append(out, k)
 	}
-	return out, nil
+	return out, rows.Err()
 }
 
 func (r *ProjectRepo) AddMeetingNote(ctx context.Context, mn *domain.MeetingNote) error {
@@ -153,12 +179,11 @@ func (r *ProjectRepo) GetMeetingNotes(ctx context.Context, projectID int64) ([]*
 }
 
 func (r *ProjectRepo) UpdateProject(ctx context.Context, p *domain.Project) error {
-	_, err := r.pool.Exec(ctx, `
+	return workflowExec(ctx, r.pool, `
 		UPDATE projects 
 		SET client_id = NULLIF($1,0), name = $2, phase = $3, status = $4, budget = $5, requirements = $6, delivery_date = $7, assigned_to = NULLIF($8,0), verification_phase = $9
 		WHERE id = $10
 	`, p.ClientID, p.Name, p.Phase, p.Status, p.Budget, p.Requirements, p.DeliveryDate, p.AssignedTo, p.VerificationPhase, p.ID)
-	return err
 }
 
 // Compile-time check: ProjectRepo must satisfy the interface.

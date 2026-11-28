@@ -1,0 +1,1 @@
+ALTER TABLE website_profiles ADD COLUMN cutout TEXT NOT NULL DEFAULT '';

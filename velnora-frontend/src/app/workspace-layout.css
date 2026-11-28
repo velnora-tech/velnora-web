@@ -1,0 +1,143 @@
+/* Scale rem-based typography, spacing, and controls together on workspace routes. */
+html:has(:is(.portal-login, .portal-shell, .portal-loading, .auth-main)) {
+  font-size: clamp(100%, 1.041667vw, 400%);
+}
+
+:is(.portal-login, .portal-shell, .portal-loading, .auth-main) {
+  --workspace-unit: 1rem;
+}
+
+/* The homepage palette also drives the workspace surfaces and controls. */
+:is(.portal-login, .portal-shell, .portal-dialog, .portal-loading, .auth-main) {
+  --workspace-bg: var(--velnora-bg);
+  --workspace-deep: var(--velnora-deep);
+  --workspace-surface: var(--velnora-surface);
+  --workspace-ink: var(--velnora-ink);
+  --workspace-muted: var(--velnora-muted);
+  --workspace-line: var(--velnora-line);
+  --workspace-accent-ink: var(--velnora-accent);
+  --workspace-hover: color-mix(in srgb, var(--workspace-surface) 88%, var(--velnora-accent));
+  color-scheme: dark;
+  accent-color: var(--workspace-accent-ink);
+}
+.light-theme :is(.portal-login, .portal-shell, .portal-dialog, .portal-loading, .auth-main) {
+  --workspace-bg: #f3f7f0;
+  --workspace-deep: #fafcf8;
+  --workspace-surface: #fff;
+  --workspace-ink: #0a2a2f;
+  --workspace-muted: #425d56;
+  --workspace-line: #bccdc2;
+  --workspace-accent-ink: #305d25;
+  --workspace-hover: #e8f2e2;
+  color-scheme: light;
+}
+
+/* Map legacy decorative utilities inside portals and auth screens to brand tones. */
+:is(.portal-shell, .portal-dialog, .auth-main) {
+  --color-purple-50: #f3f7f0;
+  --color-purple-100: #e8f2e2;
+  --color-purple-200: #d8ead0;
+  --color-purple-300: #b5f994;
+  --color-purple-400: #9adb80;
+  --color-purple-500: #427446;
+  --color-purple-600: #31603a;
+  --color-purple-700: #265235;
+  --color-purple-800: #1e4430;
+  --color-purple-900: #153a30;
+  --color-purple-950: #082428;
+  --color-pink-200: var(--color-purple-200);
+  --color-pink-300: var(--color-purple-300);
+  --color-pink-400: var(--color-purple-400);
+  --color-pink-500: var(--color-purple-500);
+  --color-pink-600: var(--color-purple-600);
+  --color-pink-900: var(--color-purple-900);
+  --color-fuchsia-500: var(--color-purple-500);
+  --color-fuchsia-600: var(--color-purple-600);
+  --color-indigo-50: var(--color-purple-50);
+  --color-indigo-400: var(--color-purple-400);
+  --color-indigo-500: var(--color-purple-500);
+  --color-indigo-600: var(--color-purple-600);
+  --color-indigo-950: var(--color-purple-950);
+}
+.light-theme :is(.portal-shell, .portal-dialog, .auth-main) {
+  --color-purple-300: #305d25;
+  --color-purple-400: #39703b;
+}
+
+.velnora-theme-toggle {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid var(--workspace-line, var(--velnora-line));
+  border-radius: .35rem;
+  background: var(--workspace-surface, var(--velnora-surface));
+  color: var(--workspace-accent-ink, var(--velnora-accent));
+  cursor: pointer;
+}
+.velnora-theme-toggle:hover { border-color: currentColor; }
+.velnora-theme-toggle:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-theme-reveal]::view-transition-old(root),
+  :root[data-theme-reveal]::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+  :root[data-theme-reveal]::view-transition-new(root) {
+    animation: velnora-theme-reveal 620ms cubic-bezier(.32, .15, .28, 1) both;
+    z-index: 1;
+  }
+  @keyframes velnora-theme-reveal {
+    from { clip-path: var(--theme-wave-0); }
+    32% { clip-path: var(--theme-wave-1); }
+    72% { clip-path: var(--theme-wave-2); }
+    to { clip-path: var(--theme-wave-3); }
+  }
+  .velnora-theme-toggle svg { animation: velnora-mode-icon 220ms ease-out; }
+  @keyframes velnora-mode-icon {
+    from { opacity: .35; transform: rotate(-22deg) scale(.8); }
+    to { opacity: 1; transform: rotate(0) scale(1); }
+  }
+}
+
+.auth-main .auth-signup-card { max-width: calc(64 * var(--workspace-unit)); }
+.auth-main .auth-form-panel { max-width: calc(28 * var(--workspace-unit)); }
+.auth-main { background: var(--workspace-bg) !important; color: var(--workspace-ink) !important; }
+.auth-main .auth-heading { font-family: var(--velnora-display); color: var(--workspace-ink) !important; }
+.auth-main .auth-subtext { color: var(--workspace-muted) !important; }
+.auth-main .auth-glass-card {
+  background: var(--workspace-surface) !important;
+  border-color: var(--workspace-line) !important;
+  border-radius: 1rem;
+  box-shadow: none !important;
+}
+.auth-main :is(.auth-feature-card, .auth-split-right, .auth-split-right .info-card, .auth-google-btn, .auth-input) {
+  background: var(--workspace-deep) !important;
+  border-color: var(--workspace-line) !important;
+  color: var(--workspace-ink) !important;
+  box-shadow: none !important;
+}
+.auth-main .auth-input::placeholder { color: var(--workspace-muted) !important; }
+.auth-main :is(.auth-input-label, .auth-field-label) { color: var(--workspace-ink) !important; }
+:is(.portal-shell, .auth-main) :is(button, a):is(.auth-submit-btn, .gradient-button, [class*="from-purple-6"], [class*="from-pink-6"]) {
+  background: var(--velnora-accent) !important;
+  color: var(--velnora-deep) !important;
+  border-radius: .35rem;
+  box-shadow: none !important;
+  text-transform: none;
+  letter-spacing: normal;
+}
+:is(.portal-shell, .auth-main) :is(button, a):is(.auth-submit-btn, .gradient-button, [class*="from-purple-6"], [class*="from-pink-6"]):hover {
+  background: #ccffb5 !important;
+}
+.auth-main .auth-split-right :is(h3, h4, p.title-text) { color: var(--workspace-ink) !important; }
+.auth-main .auth-split-right :is(p, span) { color: var(--workspace-muted) !important; }
+.auth-main :is(a, button, input):focus-visible {
+  outline: 2px solid var(--workspace-accent-ink);
+  outline-offset: 3px;
+}

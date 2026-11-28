@@ -1,0 +1,124 @@
+.staff-workflow { display: grid; gap: 1rem; min-width: 0; }
+.staff-panel { padding: clamp(1rem, 2vw, 1.75rem); min-width: 0; }
+.staff-panel h2 { font-size: 1.25rem; font-weight: 700; }
+.staff-panel p, .staff-panel small { overflow-wrap: anywhere; }
+.staff-tree { margin-block: 1rem; overflow-wrap: anywhere; }
+.staff-tree ul { list-style: none; padding-inline-start: 0; }
+.staff-tree ul ul { padding-inline-start: clamp(.55rem, 2vw, 1.25rem); border-inline-start: 1px solid var(--studio-line); margin-inline-start: .65rem; }
+.staff-tree li { position: relative; padding-block: .3rem; }
+.staff-tree ul ul > li::before { content: ''; position: absolute; inset: 1.5rem auto auto calc(-1 * clamp(.55rem, 2vw, 1.25rem)); width: clamp(.55rem, 2vw, 1.25rem); border-block-start: 1px solid var(--studio-line); }
+.staff-tree > ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  align-items: start;
+  gap: .65rem;
+}
+.staff-tree .staff-node {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .45rem .65rem;
+  width: 100%;
+  min-height: 4rem;
+  padding: .7rem;
+  border: 1px solid var(--studio-line);
+  border-radius: .75rem;
+  background: var(--studio-deep);
+  color: var(--studio-ink);
+  text-align: start;
+}
+button.staff-node:is(:hover, [aria-pressed='true']) { border-color: var(--studio-accent); }
+.staff-initials {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: .5rem;
+  background: var(--studio-surface);
+  color: var(--studio-accent);
+  font-size: .8rem;
+  font-weight: 700;
+}
+.staff-node-info { display: grid; min-width: 0; }
+.staff-node small { color: var(--studio-muted); }
+.staff-node-info small { text-transform: capitalize; }
+.staff-node-arrow { grid-column: 3; grid-row: 1; color: var(--studio-accent); }
+.staff-node :is(.staff-chip, .staff-reports) { grid-column: 2 / -1; justify-self: start; }
+.staff-heading { margin-bottom: 1rem; }
+.staff-heading h2, .staff-chip, .staff-phase-heading { display: flex; align-items: center; gap: .5rem; }
+.staff-heading h2 svg { color: var(--studio-accent); }
+.staff-heading p, .staff-phase-owner { color: var(--studio-muted); }
+.staff-chip { border: 1px solid var(--studio-line); border-radius: 2rem; padding: .3rem .6rem; color: var(--studio-accent); font-size: .76rem; }
+.staff-phase-list, .staff-assignments { list-style: none; padding: 0; display: grid; gap: .8rem; }
+.staff-phase-list li, .staff-toolbar, .staff-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; min-width: 0; }
+.staff-actions { justify-content: start; }
+.staff-phase-list { grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); }
+.staff-panel .staff-phase-list li {
+  display: grid;
+  align-content: start;
+  justify-content: stretch;
+  padding: .75rem;
+  border: 1px solid var(--studio-line);
+  border-radius: .75rem;
+  background: var(--studio-deep);
+}
+.staff-phase-owner { font-size: .875rem; }
+.staff-panel .staff-inline { display: flex; flex-wrap: wrap; align-items: end; gap: .6rem; margin: 0; }
+.staff-inline > label { flex: 1 1 9rem; min-width: 0; }
+.staff-assignment { display: grid; gap: .7rem; border: 1px solid var(--studio-line); border-radius: .75rem; padding: .9rem; }
+.staff-assignment h3 { font-weight: 700; overflow-wrap: anywhere; }
+.portal-shell .portal-form.staff-editor {
+  gap: 1rem;
+  padding: clamp(.85rem, 2vw, 1.4rem);
+  border: 1px solid var(--portal-border);
+  border-radius: .85rem;
+  background: var(--portal-nav-bg);
+}
+.staff-editor-heading h3 { font-size: 1.2rem; font-weight: 700; }
+.staff-editor-heading p, .staff-editor-access p { color: var(--portal-muted); font-size: .85rem; }
+.staff-checklist {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
+  gap: .5rem;
+  min-width: 0;
+}
+.staff-checklist legend { margin-bottom: .5rem; font-weight: 650; }
+.portal-shell .portal-form label.staff-checkbox {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: .6rem;
+  min-width: 0;
+  min-height: 44px;
+  padding: .45rem .7rem;
+  border: 1px solid var(--portal-border);
+  border-radius: .55rem;
+  background: var(--portal-surface);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.portal-shell .portal-form label.staff-checkbox:has(input:checked) {
+  border-color: var(--portal-accent-ink);
+  background: var(--portal-active);
+}
+.portal-shell .portal-form .staff-checkbox > input[type="checkbox"] {
+  appearance: auto;
+  flex: 0 0 1.05rem;
+  width: 1.05rem;
+  height: 1.05rem;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--portal-accent-ink);
+}
+.staff-editor-access { display: grid; justify-items: start; gap: .3rem; }
+.staff-editor-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: .5rem;
+  padding-top: .8rem;
+  border-top: 1px solid var(--portal-border);
+}
+.staff-brief-data dt { font-weight: 700; }
+.staff-brief-data dd { white-space: pre-wrap; overflow-wrap: anywhere; margin-block-end: .5rem; }

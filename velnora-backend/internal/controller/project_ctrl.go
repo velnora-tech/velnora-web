@@ -127,18 +127,78 @@ func (c *ProjectCtrl) UpdateProject(w http.ResponseWriter, r *http.Request) {
 	respond.OK(w, p)
 }
 
-func (c *ProjectCtrl) GetProject(w http.ResponseWriter, r *http.Request) {
+func (c *ProjectCtrl) DeleteProject(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
-	if err != nil {
+	if err != nil || id <= 0 {
 		respond.BadRequest(w, "invalid project id")
 		return
 	}
-	p, err := c.svc.GetProject(r.Context(), id)
+	deleted, err := c.svc.DeleteProject(r.Context(), id)
 	if err != nil {
+		respond.Internal(w, "ProjectCtrl.DeleteProject", err)
+		return
+	}
+	if !deleted {
 		respond.NotFound(w, "project not found")
 		return
 	}
-	respond.OK(w, p)
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (c *ProjectCtrl) GetProject(w http.ResponseWriter, r *http.Request) {
+	if project := c.readableProject(w, r); project != nil {
+		respond.OK(w, project)
+	}
+}
+
+func (c *ProjectCtrl) readableProject(w http.ResponseWriter, r *http.Request) *domain.Project {
+	sub, _ := middleware.UserIDFromContext(r.Context())
+	userID, ok := sub.(int64)
+	role, _ := middleware.RoleFromContext(r.Context())
+	if !ok {
+		respond.Unauthorized(w, "Sign in to view this project.")
+		return nil
+	}
+	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
+	if err != nil {
+		respond.BadRequest(w, "invalid project id")
+		return nil
+	}
+	p, err := c.svc.GetProject(r.Context(), id)
+	if err != nil ||
+		(role != "admin" && role != "team" &&
+			!(role == "client" && p.ClientID != nil && *p.ClientID == userID) &&
+			!(role == "employee" && p.AssignedTo != nil && *p.AssignedTo == userID)) {
+		respond.NotFound(w, "project not found")
+		return nil
+	}
+	return p
+}
+
+func (c *ProjectCtrl) ListTasks(w http.ResponseWriter, r *http.Request) {
+	project := c.readableProject(w, r)
+	if project == nil {
+		return
+	}
+	tasks, err := c.svc.ListTasks(r.Context(), project.ID)
+	if err != nil {
+		respond.Internal(w, "List project tasks", err)
+		return
+	}
+	respond.OK(w, tasks)
+}
+
+func (c *ProjectCtrl) ListKPIs(w http.ResponseWriter, r *http.Request) {
+	project := c.readableProject(w, r)
+	if project == nil {
+		return
+	}
+	kpis, err := c.svc.GetProjectKPIs(r.Context(), project.ID)
+	if err != nil {
+		respond.Internal(w, "List project KPIs", err)
+		return
+	}
+	respond.OK(w, kpis)
 }
 
 func (c *ProjectCtrl) AddTask(w http.ResponseWriter, r *http.Request) {

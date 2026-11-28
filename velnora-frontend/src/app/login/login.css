@@ -1,0 +1,116 @@
+.portal-login {
+  --login-background: var(--workspace-bg);
+  --login-control: var(--workspace-surface);
+  --login-ink: var(--workspace-ink);
+  --login-muted: var(--workspace-muted);
+  --login-rule: var(--workspace-line);
+  --login-link: var(--workspace-accent-ink);
+  display: grid;
+  grid-template-columns: minmax(21rem, .9fr) minmax(0, 1.1fr);
+  min-height: 100dvh;
+  background: var(--login-background);
+  color: var(--login-ink);
+  font-family: var(--font-sans);
+}
+.portal-login a:focus-visible, .portal-login button:focus-visible { outline: 2px solid var(--login-link); outline-offset: 3px; }
+.portal-login-story {
+  position: relative;
+  min-width: 0;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: start;
+  gap: clamp(1.5rem, 8dvh, calc(8 * var(--workspace-unit)));
+  padding: clamp(1.75rem, 5vw, calc(5 * var(--workspace-unit)));
+  background: linear-gradient(145deg, var(--velnora-deep), var(--velnora-surface));
+  color: var(--brand-white);
+  overflow: hidden;
+}
+.portal-login-story::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: linear-gradient(#bbf1df15 1px, transparent 1px), linear-gradient(90deg, #bbf1df15 1px, transparent 1px);
+  background-size: 3rem 3rem;
+  mask-image: linear-gradient(150deg, transparent 15%, #000 80%);
+}
+.portal-login-story::after {
+  content: '';
+  position: absolute;
+  width: min(48vw, 46rem);
+  aspect-ratio: 1;
+  inset: auto -39% -43% auto;
+  z-index: -1;
+  border: 1px solid #99f9e448;
+  box-shadow: 0 0 0 2.8rem #d0fff30d, 0 0 0 5.9rem #d0fff30a, 0 0 0 9rem #d0fff308;
+  border-radius: 50%;
+}
+.portal-login-brand { align-self: start; display: inline-flex; }
+.portal-login-brand .velnora-logo { color: var(--brand-white) !important; width: 10rem; height: auto; max-width: 100%; }
+.light-theme .portal-login-brand .velnora-logo [fill="currentColor"] { fill: var(--brand-white) !important; }
+.portal-login-story-copy { max-width: 32rem; margin-block: auto; }
+.portal-login-story .portal-login-kicker { margin-bottom: 1.35rem; color: var(--velnora-accent) !important; font-size: .75rem; letter-spacing: .15em; font-weight: 700; }
+.portal-login-story h2 { font-family: var(--velnora-display); color: var(--brand-white) !important; font-size: clamp(2.25rem, 4.5vw, calc(4.4 * var(--workspace-unit))); font-weight: 735; line-height: 1.03; letter-spacing: -.07em; }
+.portal-login-story-copy > p:not(.portal-login-kicker) { margin-top: 1.35rem; max-width: 25rem; color: #d0e6e1 !important; font-size: clamp(.95rem, 1.55vw, 1.15rem); line-height: 1.6; }
+.portal-login-features { display: grid; gap: 0; margin-top: 2rem; max-width: 26rem; }
+.portal-login-features li { display: flex; align-items: center; gap: .7rem; padding-block: .8rem; border-top: 1px solid #b6efdf2c; color: #e2f3f1; font-size: .87rem; }
+.portal-login-features svg { color: var(--velnora-accent); flex: none; }
+.portal-login-main { min-width: 0; display: flex; flex-direction: column; gap: 1rem; padding: clamp(1rem, 3vw, 2.5rem); }
+.portal-login-top { display: flex; justify-content: space-between; align-items: center; gap: .85rem; }
+.portal-login-back { min-height: 2.75rem; display: inline-flex; align-items: center; gap: .4rem; color: var(--login-link); font-size: .85rem; font-weight: 650; }
+.portal-login-back:hover, .portal-login-password-label a:hover, .portal-login-footer a:hover { text-decoration: underline; text-underline-offset: .22em; }
+.portal-login-form-wrap { width: min(100%, calc(27 * var(--workspace-unit))); margin: auto; padding: clamp(.5rem, 3dvh, 2rem) 0; font-size: var(--workspace-unit); }
+.portal-login-heading { margin-bottom: 1.45rem; }
+.portal-login-heading h1 { color: var(--login-ink); font-family: var(--velnora-display); font-weight: 750; font-size: clamp(1.85rem, 3vw, 2.95em); line-height: 1.08; letter-spacing: -.06em; overflow-wrap: anywhere; }
+.portal-login-heading p { margin-top: .5rem; color: var(--login-muted); font-size: .94em; line-height: 1.55; }
+.portal-login-error { display: flex; align-items: start; gap: .55rem; padding: .75rem; margin-bottom: .85rem; color: #fec9cc; background: #512c33; border: 1px solid #8a454f; border-radius: .65rem; font-size: .85rem; }
+.light-theme .portal-login-error { color: #8a2634; background: #fff0f1; border-color: #efc4cb; }
+.portal-login-error svg { flex: none; }
+.portal-login-form { display: grid; gap: .5rem; }
+.portal-login-form label { color: var(--login-ink); font-size: .85em; font-weight: 650; }
+.portal-login-password-label { display: flex; justify-content: space-between; align-items: center; gap: .5rem; margin-top: .4rem; }
+.portal-login-password-label a, .portal-login-footer a { color: var(--login-link); font-size: .82rem; font-weight: 700; }
+.portal-login-input { display: flex; align-items: center; min-height: 3rem; padding-inline: .8rem .4rem; gap: .65rem; background: var(--login-control); border: 1px solid var(--login-rule); border-radius: .65rem; color: var(--login-link); }
+.portal-login-input:focus-within { border-color: var(--login-link); box-shadow: 0 0 0 2px color-mix(in srgb, var(--login-link) 19%, transparent); }
+.portal-login-input svg { flex: none; }
+.portal-login-input input { min-width: 0; width: 100%; min-height: calc(3 * var(--workspace-unit)); outline: 0; background: transparent; color: var(--login-ink); font-size: 1em; }
+.portal-login-input input::placeholder { color: var(--login-muted); opacity: .83; }
+.portal-login-input input:autofill { border-radius: .35rem; }
+.portal-login-input input:-webkit-autofill { box-shadow: 0 0 0 100px var(--login-control) inset; -webkit-text-fill-color: var(--login-ink); }
+.portal-login-input button { display: grid; place-items: center; width: 2.35rem; min-height: 2.35rem; border-radius: .4rem; cursor: pointer; flex: none; }
+.portal-login-verification { min-width: 0; margin-top: .15rem; }
+.portal-login-verification:empty { display: none; }
+.portal-login-submit, .portal-login-providers button, .portal-login-passkey { display: inline-flex; justify-content: center; align-items: center; min-height: 2.75rem; gap: .55rem; padding: .55rem .6rem; border-radius: .65rem; font-weight: 650; font-size: .85rem; cursor: pointer; }
+.portal-login :is(.portal-login-back, .portal-login-input, .portal-login-submit, .portal-login-passkey) svg { width: 1rem; height: 1rem; }
+.portal-login-submit { margin-top: .3rem; border-radius: .35rem; background: var(--velnora-accent); color: var(--brand-deep-teal); }
+.portal-login-submit:hover { background: var(--velnora-ink); }
+.portal-login :is(.portal-login-submit, .portal-login-providers button, .portal-login-passkey):disabled { opacity: .6; cursor: wait; }
+.portal-login-divider { display: flex; align-items: center; gap: .65rem; margin-block: 1.2rem .9rem; color: var(--login-muted); font-size: .76rem; }
+.portal-login-divider::after, .portal-login-divider::before { content: ''; flex: 1; border-top: 1px solid var(--login-rule); }
+.portal-login-providers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .45rem; }
+.portal-login-providers button, .portal-login-passkey { border: 1px solid var(--login-rule); background: var(--login-control); color: var(--login-ink); }
+.portal-login-providers button:hover, .portal-login-passkey:hover { border-color: var(--login-link); }
+.portal-login-providers button svg { width: 1rem; height: 1rem; }
+.portal-login-passkey { width: 100%; margin-top: .55rem; }
+.portal-login-passkey svg { color: var(--login-link); }
+.portal-login-footer { margin-top: 1.2rem; text-align: center; color: var(--login-muted); font-size: .84rem; }
+
+@media (min-width: 841px) and (max-height: 780px) {
+  .portal-login-main { gap: .5rem; padding-block: .75rem 1rem; }
+  .portal-login-heading { margin-bottom: .8rem; }
+  .portal-login-divider, .portal-login-footer { margin-top: .75rem; }
+  .portal-login-story { gap: 1.5rem; padding-block: 1.5rem; }
+}
+
+@media (max-width: 840px) {
+  .portal-login { grid-template-columns: minmax(0, 1fr); }
+  .portal-login-story { display: block; padding: 1rem 1.15rem; }
+  .portal-login-story::before, .portal-login-story::after, .portal-login-story-copy { display: none; }
+  .portal-login-brand .velnora-logo { width: 8rem; }
+  .portal-login-main { min-height: calc(100dvh - 3.7rem); }
+}
+@media (max-width: 370px) {
+  .portal-login-providers { grid-template-columns: minmax(0, 1fr); }
+  .portal-login-password-label { flex-wrap: wrap; }
+}

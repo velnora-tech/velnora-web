@@ -5,8 +5,16 @@ package domain
 
 import (
 	"context"
+	"errors"
 	"io"
 	"time"
+)
+
+var (
+	ErrProviderAccount        = errors.New("provider sign-in requires a client account")
+	ErrEmailInUse             = errors.New("an account with this email already exists")
+	ErrUserNotFound           = errors.New("user not found")
+	ErrInvalidCurrentPassword = errors.New("current password is incorrect")
 )
 
 // ─── Models ──────────────────────────────────────────────────────────────────
@@ -17,7 +25,17 @@ type User struct {
 	PasswordHash string    `json:"-"`
 	Role         string    `json:"role"`
 	Name         string    `json:"name"`
+	Company      string    `json:"company,omitempty"`
+	Phone        string    `json:"phone,omitempty"`
+	Avatar       string    `json:"avatar,omitempty"`
 	CreatedAt    time.Time `json:"created_at"`
+}
+
+type UserProfileUpdate struct {
+	Name    *string `json:"name"`
+	Company *string `json:"company"`
+	Phone   *string `json:"phone"`
+	Avatar  *string `json:"avatar"`
 }
 
 type Project struct {
@@ -136,6 +154,14 @@ type AttendanceLog struct {
 	CreatedAt time.Time  `json:"created_at"`
 }
 
+type TeamAttendanceDay struct {
+	UserID   int64      `json:"user_id"`
+	Name     string     `json:"name"`
+	Role     string     `json:"role"`
+	CheckIn  *time.Time `json:"check_in"`
+	CheckOut *time.Time `json:"check_out"`
+}
+
 type LeaveRequest struct {
 	ID        int64     `json:"id"`
 	UserID    int64     `json:"user_id"`
@@ -155,6 +181,34 @@ type Asset struct {
 	UploadedBy *int64    `json:"uploaded_by"`
 	Status     string    `json:"status"`
 	CreatedAt  time.Time `json:"created_at"`
+}
+
+type LibraryAsset struct {
+	Asset
+	Title         string  `json:"title"`
+	Description   string  `json:"description"`
+	Category      string  `json:"category"`
+	ThumbnailKey  *string `json:"thumbnail_key"`
+	PreviewKey    *string `json:"preview_key"`
+	ParentID      *int64  `json:"parent_id"`
+	Version       int     `json:"version"`
+	Dimensions    string  `json:"dimensions"`
+	FileSize      int64   `json:"file_size"`
+	Tags          string  `json:"tags"`
+	DownloadCount int     `json:"download_count"`
+}
+
+type AssetLibraryFilter struct {
+	UserID, ProjectID, ParentID                       int64
+	Role, Search, Category, Status, SortBy, SortOrder string
+	Page, Limit                                       int
+}
+
+type AssetLibraryPage struct {
+	Assets []LibraryAsset `json:"assets"`
+	Total  int            `json:"total"`
+	Page   int            `json:"page"`
+	Limit  int            `json:"limit"`
 }
 
 // ─── External Providers (SOLID: DIP) ──────────────────────────────────────────
@@ -177,15 +231,20 @@ type UserRepository interface {
 	GetUserByEmail(ctx context.Context, email string) (*User, error)
 	GetUserByID(ctx context.Context, id int64) (*User, error)
 	ListUsers(ctx context.Context) ([]*User, error)
+	RemoveTeamMember(ctx context.Context, id int64) (bool, error)
+	UpdateProfile(ctx context.Context, id int64, update UserProfileUpdate) (*User, error)
+	UpdateOwnPassword(ctx context.Context, id int64, previous, next string) (bool, error)
 }
 
 // ProjectRepository is the persistence contract for the project domain.
 type ProjectRepository interface {
+	DeleteProject(ctx context.Context, id int64) (bool, error)
 	CreateProject(ctx context.Context, p *Project) error
 	GetProject(ctx context.Context, id int64) (*Project, error)
 	ListProjects(ctx context.Context) ([]*Project, error)
 	UpdateProject(ctx context.Context, p *Project) error
 	AddTask(ctx context.Context, t *Task) error
+	ListTasks(ctx context.Context, projectID int64) ([]*Task, error)
 	UpdateTaskStatus(ctx context.Context, id int64, status string) error
 	CreateClientBrief(ctx context.Context, cb *ClientBrief) error
 	GetClientBrief(ctx context.Context, projectID int64) (*ClientBrief, error)
@@ -230,6 +289,7 @@ type HRRepository interface {
 	CheckIn(ctx context.Context, userID int64) error
 	CheckOut(ctx context.Context, userID int64) error
 	GetAttendance(ctx context.Context, userID int64) ([]AttendanceLog, error)
+	GetTeamAttendanceDay(ctx context.Context, start, end time.Time) ([]TeamAttendanceDay, error)
 	CreateLeaveRequest(ctx context.Context, req *LeaveRequest) error
 	GetLeaveRequests(ctx context.Context, userID int64) ([]LeaveRequest, error)
 	GetAllLeaveRequests(ctx context.Context) ([]LeaveRequest, error)
@@ -241,6 +301,7 @@ type AssetRepository interface {
 	CreateAsset(ctx context.Context, a *Asset) error
 	GetAsset(ctx context.Context, id int64) (*Asset, error)
 	ListAssetsByProject(ctx context.Context, projectID int64) ([]*Asset, error)
+	ListLibrary(ctx context.Context, filter AssetLibraryFilter) (AssetLibraryPage, error)
 	UpdateAssetStatus(ctx context.Context, id int64, status string) error
 }
 
@@ -252,15 +313,21 @@ type UserService interface {
 	Login(ctx context.Context, email, password string) (string, error)
 	Me(ctx context.Context, id int64) (*User, error)
 	ListUsers(ctx context.Context) ([]*User, error)
+	RemoveTeamMember(ctx context.Context, id int64) (bool, error)
+	UpdateProfile(ctx context.Context, id int64, update UserProfileUpdate) (*User, error)
+	ChangePassword(ctx context.Context, id int64, current, next string) error
 }
 
 // ProjectService defines business logic for the project domain.
 type ProjectService interface {
+	DeleteProject(ctx context.Context, id int64) (bool, error)
 	CreateProject(ctx context.Context, clientID int64, name, budget, requirements string, deliveryDate *time.Time) (*Project, error)
 	GetProject(ctx context.Context, id int64) (*Project, error)
 	ListProjects(ctx context.Context) ([]*Project, error)
 	UpdateProject(ctx context.Context, id int64, name, phase, status, budget, requirements string, date *time.Time, assignedTo *int64, verificationPhase int) (*Project, error)
 	AddTask(ctx context.Context, projectID int64, title string) (*Task, error)
+	ListTasks(ctx context.Context, projectID int64) ([]*Task, error)
+	GetProjectKPIs(ctx context.Context, projectID int64) ([]*ProjectKPI, error)
 	UpdateTaskStatus(ctx context.Context, taskID int64, status string) error
 	CreateClientBrief(ctx context.Context, projectID int64, notes, competitors, audience, positioning string) (*ClientBrief, error)
 	GetClientBrief(ctx context.Context, projectID int64) (*ClientBrief, error)
@@ -304,6 +371,7 @@ type HRService interface {
 	CheckIn(ctx context.Context, userID int64) error
 	CheckOut(ctx context.Context, userID int64) error
 	GetAttendance(ctx context.Context, userID int64) ([]AttendanceLog, error)
+	GetTeamAttendanceDay(ctx context.Context, start, end time.Time) ([]TeamAttendanceDay, error)
 	RequestLeave(ctx context.Context, req *LeaveRequest) error
 	GetLeaveRequests(ctx context.Context, userID int64) ([]LeaveRequest, error)
 	GetAllLeaveRequests(ctx context.Context) ([]LeaveRequest, error)
@@ -315,6 +383,7 @@ type AssetService interface {
 	UploadAsset(ctx context.Context, projectID int64, filename string, data io.Reader, uploadedBy *int64) (*Asset, error)
 	GetAsset(ctx context.Context, id int64) (*Asset, error)
 	ListAssets(ctx context.Context, projectID int64) ([]*Asset, error)
+	ListLibrary(ctx context.Context, filter AssetLibraryFilter) (AssetLibraryPage, error)
 	ApproveAsset(ctx context.Context, id int64) error
 	RejectAsset(ctx context.Context, id int64) error
 }

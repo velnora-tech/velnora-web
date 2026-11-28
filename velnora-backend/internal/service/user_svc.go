@@ -2,14 +2,18 @@ package service
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/base64"
 	"errors"
 	"fmt"
+	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	jwt "github.com/golang-jwt/jwt/v4"
-	"golang.org/x/crypto/bcrypt"
 	"github.com/velnora/velnora-backend/internal/domain"
+	"golang.org/x/crypto/bcrypt"
 )
 
 type UserSvc struct {
@@ -34,6 +38,9 @@ func (s *UserSvc) Signup(ctx context.Context, email, password, name, role string
 	if email == "" || password == "" {
 		return nil, errors.New("email and password required")
 	}
+	if err := ValidatePassword(password); err != nil {
+		return nil, err
+	}
 	hashed, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
 	if err != nil {
 		return nil, fmt.Errorf("hash password: %w", err)
@@ -52,6 +59,32 @@ func (s *UserSvc) Signup(ctx context.Context, email, password, name, role string
 	}
 
 	return u, nil
+}
+
+func (s *UserSvc) UpdateProfile(ctx context.Context, id int64, update domain.UserProfileUpdate) (*domain.User, error) {
+	return s.repo.UpdateProfile(ctx, id, update)
+}
+
+func (s *UserSvc) ChangePassword(ctx context.Context, id int64, current, next string) error {
+	if err := ValidatePassword(next); err != nil {
+		return err
+	}
+	user, err := s.repo.GetUserByID(ctx, id)
+	if err != nil {
+		return err
+	}
+	if err := bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(current)); err != nil {
+		return domain.ErrInvalidCurrentPassword
+	}
+	hash, err := bcrypt.GenerateFromPassword([]byte(next), bcrypt.DefaultCost)
+	if err != nil {
+		return err
+	}
+	updated, err := s.repo.UpdateOwnPassword(ctx, id, user.PasswordHash, string(hash))
+	if err == nil && !updated {
+		return domain.ErrInvalidCurrentPassword
+	}
+	return err
 }
 
 func (s *UserSvc) Login(ctx context.Context, email, password string) (string, error) {
@@ -77,7 +110,37 @@ func (s *UserSvc) Login(ctx context.Context, email, password string) (string, er
 	if err := bcrypt.CompareHashAndPassword([]byte(u.PasswordHash), []byte(password)); err != nil {
 		return "", errors.New("invalid credentials")
 	}
+	return s.issueToken(u)
+}
 
+func (s *UserSvc) SyncProviderUser(ctx context.Context, email, name string) (string, error) {
+	if strings.EqualFold(email, s.adminEmail) {
+		return "", domain.ErrProviderAccount
+	}
+	user, err := s.repo.GetUserByEmail(ctx, email)
+	if errors.Is(err, domain.ErrUserNotFound) {
+		if name == "" {
+			name, _, _ = strings.Cut(email, "@")
+		}
+		var randomPassword [32]byte
+		if _, err = rand.Read(randomPassword[:]); err != nil {
+			return "", err
+		}
+		user, err = s.Signup(ctx, email, base64.RawURLEncoding.EncodeToString(randomPassword[:]), name, "client")
+		if errors.Is(err, domain.ErrEmailInUse) {
+			user, err = s.repo.GetUserByEmail(ctx, email)
+		}
+	}
+	if err != nil {
+		return "", err
+	}
+	if user.Role != "client" {
+		return "", domain.ErrProviderAccount
+	}
+	return s.issueToken(user)
+}
+
+func (s *UserSvc) issueToken(u *domain.User) (string, error) {
 	claims := jwt.MapClaims{
 		"sub":  strconv.FormatInt(u.ID, 10),
 		"role": u.Role,
@@ -109,7 +172,16 @@ func (s *UserSvc) ListUsers(ctx context.Context) ([]*domain.User, error) {
 	if err != nil {
 		return nil, err
 	}
-	// Append hardcoded admin to user lists if they want to view admins
+	if s.adminEmail == "" || s.adminPassword == "" {
+		return slices.DeleteFunc(users, func(user *domain.User) bool { return user.ID == 0 }), nil
+	}
+	for _, user := range users {
+		if user.ID == 0 {
+			return users, nil
+		}
+	}
+
+	// Include the configured legacy login when it has no database row.
 	adminUser := &domain.User{
 		ID:        0,
 		Email:     s.adminEmail,
@@ -118,6 +190,10 @@ func (s *UserSvc) ListUsers(ctx context.Context) ([]*domain.User, error) {
 		CreatedAt: time.Now(),
 	}
 	return append(users, adminUser), nil
+}
+
+func (s *UserSvc) RemoveTeamMember(ctx context.Context, id int64) (bool, error) {
+	return s.repo.RemoveTeamMember(ctx, id)
 }
 
 var _ domain.UserService = (*UserSvc)(nil)

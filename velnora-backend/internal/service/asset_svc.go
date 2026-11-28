@@ -50,6 +50,10 @@ func (s *AssetSvc) ListAssets(ctx context.Context, projectID int64) ([]*domain.A
 	return s.repo.ListAssetsByProject(ctx, projectID)
 }
 
+func (s *AssetSvc) ListLibrary(ctx context.Context, filter domain.AssetLibraryFilter) (domain.AssetLibraryPage, error) {
+	return s.repo.ListLibrary(ctx, filter)
+}
+
 func (s *AssetSvc) ApproveAsset(ctx context.Context, id int64) error {
 	if err := s.repo.UpdateAssetStatus(ctx, id, "approved"); err != nil {
 		return fmt.Errorf("approve asset: %w", err)

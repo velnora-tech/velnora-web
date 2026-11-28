@@ -67,6 +67,10 @@ func (s *ProjectSvc) CreateProject(ctx context.Context, clientID int64, name, bu
 	return p, nil
 }
 
+func (s *ProjectSvc) DeleteProject(ctx context.Context, id int64) (bool, error) {
+	return s.repo.DeleteProject(ctx, id)
+}
+
 func (s *ProjectSvc) GetProject(ctx context.Context, id int64) (*domain.Project, error) {
 	return s.repo.GetProject(ctx, id)
 }
@@ -176,3 +180,11 @@ func (s *ProjectSvc) UpdateProject(ctx context.Context, id int64, name, phase, s
 }
 
 var _ domain.ProjectService = (*ProjectSvc)(nil)
+
+func (s *ProjectSvc) ListTasks(ctx context.Context, projectID int64) ([]*domain.Task, error) {
+	return s.repo.ListTasks(ctx, projectID)
+}
+
+func (s *ProjectSvc) GetProjectKPIs(ctx context.Context, projectID int64) ([]*domain.ProjectKPI, error) {
+	return s.repo.GetProjectKPIs(ctx, projectID)
+}

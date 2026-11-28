@@ -1,0 +1,18 @@
+:root {
+  --velnora-bg: #0a2a2f;
+  --velnora-surface: #10363a;
+  --velnora-deep: #082428;
+  --velnora-ink: #f4f8ed;
+  --velnora-muted: #bbd1cb;
+  --velnora-accent: #b5f994;
+  --velnora-line: #496963;
+  --velnora-display: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+}
+
+@font-face {
+  font-family: 'Space Grotesk';
+  font-weight: 500 700;
+  font-style: normal;
+  font-display: swap;
+  src: url('/fonts/spacegrotesk-latin.woff2') format('woff2');
+}

@@ -68,9 +68,49 @@ func (r *AssetRepo) ListAssetsByProject(ctx context.Context, projectID int64) ([
 	return assets, nil
 }
 
+func (r *AssetRepo) ListLibrary(ctx context.Context, f domain.AssetLibraryFilter) (domain.AssetLibraryPage, error) {
+	page := domain.AssetLibraryPage{Page: f.Page, Limit: f.Limit}
+	order := "created_at"
+	switch f.SortBy {
+	case "title", "category", "version", "status":
+		order = f.SortBy
+	}
+	direction := " DESC"
+	if f.SortOrder == "asc" {
+		direction = " ASC"
+	}
+	order += direction + ", id" + direction
+	err := r.pool.QueryRow(ctx, `
+		WITH eligible AS (
+			SELECT a.id, a.project_id, a.filename, a.s3_key, a.uploaded_by, a.status,
+				a.created_at::timestamptz AS created_at,
+				a.title, COALESCE(a.description, '') AS description, a.category, a.thumbnail_key,
+				a.preview_key, a.parent_id, a.version, COALESCE(a.dimensions, '') AS dimensions,
+				COALESCE(a.file_size, 0) AS file_size, COALESCE(a.tags, '') AS tags, a.download_count
+			FROM assets a JOIN projects p ON p.id = a.project_id
+			WHERE ($1 = 'admin' OR ($1 = 'client' AND p.client_id = $2)
+				OR ($1 IN ('team','employee') AND p.assigned_to = $2))
+			AND ($3::bigint = 0 OR a.project_id = $3)
+			AND ($4::bigint = 0 OR a.id = $4 OR a.parent_id = $4)
+			AND ($5 = '' OR a.category = $5)
+			AND ($6 = '' OR a.status = $6)
+			AND ($7 = '' OR strpos(lower(a.title), lower($7)) > 0
+				OR strpos(lower(a.filename), lower($7)) > 0
+				OR strpos(lower(COALESCE(a.description, '')), lower($7)) > 0
+				OR strpos(lower(COALESCE(a.tags, '')), lower($7)) > 0)
+		)
+		SELECT (SELECT count(*) FROM eligible), COALESCE(
+			(SELECT jsonb_agg(to_jsonb(items) ORDER BY `+order+`) FROM (
+				SELECT * FROM eligible ORDER BY `+order+` LIMIT $8 OFFSET $9
+			) items), '[]'::jsonb)
+	`, f.Role, f.UserID, f.ProjectID, f.ParentID, f.Category, f.Status, f.Search, f.Limit, (f.Page-1)*f.Limit).
+		Scan(&page.Total, &page.Assets)
+	return page, err
+}
+
 // UpdateAssetStatus updates the status of an asset.
 func (r *AssetRepo) UpdateAssetStatus(ctx context.Context, id int64, status string) error {
-	_, err := r.pool.Exec(ctx,
+	err := workflowExec(ctx, r.pool,
 		`UPDATE assets SET status = $1 WHERE id = $2`,
 		status, id,
 	)

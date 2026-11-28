@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"time"
 
 	"github.com/velnora/velnora-backend/internal/domain"
 )
@@ -24,6 +25,10 @@ func (s *HRSvc) CheckOut(ctx context.Context, userID int64) error {
 
 func (s *HRSvc) GetAttendance(ctx context.Context, userID int64) ([]domain.AttendanceLog, error) {
 	return s.repo.GetAttendance(ctx, userID)
+}
+
+func (s *HRSvc) GetTeamAttendanceDay(ctx context.Context, start, end time.Time) ([]domain.TeamAttendanceDay, error) {
+	return s.repo.GetTeamAttendanceDay(ctx, start, end)
 }
 
 func (s *HRSvc) RequestLeave(ctx context.Context, req *domain.LeaveRequest) error {
