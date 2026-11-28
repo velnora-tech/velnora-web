@@ -1,17 +1,29 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { creativeRequestApi, staffWorkflowApi, type CreativeRequest, type CreativeRequestHistory, type CreativeRequestReference, type User, type WorkflowBrief } from '@/lib/api';
-import CreativeDiscussionHub from './CreativeDiscussionHub';
+import { MessageSquare, RefreshCw } from 'lucide-react';
+import { creativeRequestApi, staffWorkflowApi, type CreativeRequest, type CreativeRequestReference, type User, type WorkflowBrief } from '@/lib/api';
+import { BriefDiscussion } from './CreativeDiscussionHub';
 import { PortalDialog } from './PortalShell';
 import { isInBranch, StaffTree } from './StaffStructure';
 import './staff-workflow.css';
 
-export default function AssignmentWorkflow({ token, user, onChange }: { token: string; user: User; onChange?: () => void }) {
+type WorkflowProject = { id: number; name: string; requirements: string; client_id?: number | null };
+
+export default function AssignmentWorkflow({ token, user, onChange, projects, clientBriefs, isSearching }: {
+  token: string;
+  user: User;
+  onChange?: () => void;
+  projects?: WorkflowProject[];
+  clientBriefs?: CreativeRequest[];
+  isSearching?: boolean;
+}) {
+  const [creating, setCreating] = useState(false);
+  const [draft, setDraft] = useState({ projectId: '', title: '', description: '' });
+  const eligibleProjects = projects?.filter(project => project.client_id);
   const [queue, setQueue] = useState<WorkflowBrief[]>();
   const [team, setTeam] = useState<Awaited<ReturnType<typeof staffWorkflowApi.team>>>();
   const [opened, setOpened] = useState<CreativeRequest>();
-  const [history, setHistory] = useState<CreativeRequestHistory[]>([]);
   const [downloadError, setDownloadError] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -39,11 +51,30 @@ export default function AssignmentWorkflow({ token, user, onChange }: { token: s
     }
   }
 
+  async function createProjectBrief(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      await staffWorkflowApi.createProjectBrief(token, Number(draft.projectId), {
+        title: draft.title.trim(),
+        description: draft.description.trim(),
+      });
+      setCreating(false);
+      onChange?.();
+      await load();
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : 'Could not create the brief.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function openBrief(id: number) {
     setDownloadError('');
     try {
-      const [brief, events] = await Promise.all([creativeRequestApi.get(token, id), creativeRequestApi.getHistory(token, id)]);
-      setHistory(events ?? []);
+      const brief = await creativeRequestApi.get(token, id);
       setOpened(brief);
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : 'Could not open this brief.');
@@ -65,18 +96,67 @@ export default function AssignmentWorkflow({ token, user, onChange }: { token: s
     }
   }
 
-  if (client && queue?.length === 0) return null;
-  return <section className="portal-surface staff-panel staff-workflow">
+  const assignmentsById = new Map(queue?.map(brief => [brief.id, brief]));
+  const visibleQueue = client && clientBriefs && queue ? clientBriefs.map(brief =>
+    assignmentsById.get(brief.id) ?? {
+      id: brief.id,
+      title: brief.title,
+      description: brief.description,
+      status: brief.status,
+      phase_id: null,
+      phase: '',
+      owner_id: null,
+      assigned_to: brief.assigned_to,
+      progress: brief.progress ?? 0,
+      design_approved: false,
+      design_review_round: 0,
+      role_id: null,
+      collaborators: [],
+    }
+  ) : queue;
+  return <section className={client ? "portal-surface staff-panel staff-workflow client-workflow" : "portal-surface staff-panel staff-workflow"}>
     <div className="staff-toolbar">
       <h2>{client ? 'Assignment progress' : 'Assignment workflow'}</h2>
-      <button type="button" className="portal-secondary" disabled={busy} onClick={() => void load().catch((failure: Error) => setError(failure.message))}>Refresh</button>
+      <div className="staff-actions">
+        {admin && canUpdate && eligibleProjects && eligibleProjects.length > 0 && (
+          <button type="button" className="portal-primary" disabled={busy} onClick={() => {
+            setDraft({ projectId: '', title: '', description: '' });
+            setError('');
+            setCreating(true);
+          }}>Create brief from project</button>
+        )}
+        <button type="button" className={client ? 'portal-icon-button' : 'portal-secondary'} disabled={busy}
+          aria-label={client ? 'Refresh assignment progress' : undefined} title={client ? 'Refresh assignment progress' : undefined}
+          onClick={() => void load().catch((failure: Error) => setError(failure.message))}>
+          {client ? <RefreshCw size={17} aria-hidden="true" /> : 'Refresh'}
+        </button>
+      </div>
     </div>
-    {error && <p role="alert">{error}</p>}
+    {error && !creating && <p role="alert">{error}</p>}
+    {creating && (
+      <PortalDialog className="staff-workflow-dialog" title="Create brief from project" description="Review the requirements before sharing this brief with the linked client." onDismiss={() => { if (!busy) setCreating(false); }}>
+        <form className="portal-form" onSubmit={createProjectBrief}>
+          <label>Project
+            <select required value={draft.projectId} onChange={event => {
+              const project = eligibleProjects?.find(item => String(item.id) === event.target.value);
+              setDraft({ projectId: event.target.value, title: project?.name ?? '', description: project?.requirements ?? '' });
+            }}>
+              <option value="">Choose a project</option>
+              {eligibleProjects?.map(project => <option key={project.id} value={project.id}>{project.name}</option>)}
+            </select>
+          </label>
+          <label>Brief title<input required value={draft.title} onChange={event => setDraft(current => ({ ...current, title: event.target.value }))} /></label>
+          <label>Client-facing requirements<textarea required rows={6} value={draft.description} onChange={event => setDraft(current => ({ ...current, description: event.target.value }))} /></label>
+          {error && <p role="alert">{error}</p>}
+          <button type="submit" className="portal-primary" disabled={busy}>Create brief</button>
+        </form>
+      </PortalDialog>
+    )}
     {!canUpdate && <p>Sign in with a staff account to record assignment updates.</p>}
     {!admin && !client && team && team.staff.length > 1 && <details><summary>My reporting team</summary><StaffTree staff={team.staff} /></details>}
     {!queue && !error && <p role="status">Loading assignments…</p>}
-    {queue?.length === 0 && <p>No workflow assignments yet.</p>}
-    <ul className="staff-assignments">{queue?.map((brief) => {
+    {visibleQueue?.length === 0 && <p>{isSearching ? 'No assignments match your search.' : admin && projects && !eligibleProjects?.length ? 'Link a client to a project to create its first brief.' : client ? 'No assignments in this workspace yet.' : 'No workflow assignments yet.'}</p>}
+    <ul className="staff-assignments">{visibleQueue?.map((brief) => {
       const owns = !client && (team?.can_manage || brief.owner_id === Number(user.id));
       const active = brief.status !== 'completed';
       const design = brief.phase_id === 2;
@@ -86,14 +166,15 @@ export default function AssignmentWorkflow({ token, user, onChange }: { token: s
         (brief.role_id == null || person.id === brief.owner_id || person.qualifications.includes(brief.role_id)));
       return <li key={brief.id} className="staff-assignment">
         <div className="staff-toolbar">
-          <div><small>{brief.phase || 'Ready for intake'} · #{brief.id}</small><h3>{brief.title}</h3></div>
-          <span>{active ? brief.progress + '%' : 'Delivered'}</span>
+          <div><small>{brief.phase || (brief.status === 'rejected' ? 'Closed' : brief.status === 'completed' ? 'Completed' : 'Intake pending')} · #{brief.id}</small><h3>{brief.title}</h3></div>
+          <span className={client ? 'client-workflow-progress-label' : undefined}>{active ? brief.progress + '%' : 'Delivered'}</span>
         </div>
-        {brief.description && <p>{brief.description}</p>}
+        {client && active && <progress className="client-workflow-progress" max={100} value={brief.progress} aria-label={brief.title + ' progress'} />}
+        {!client && brief.description && brief.description.trim() !== brief.title.trim() && <p>{brief.description}</p>}
         {!client && brief.assigned_to && <p>Assigned to {assignedIds.map((id) => team?.staff.find((person) => person.id === id)?.name ?? 'a team member').join(', ')}</p>}
         {design && brief.status === 'review' && <p>{brief.design_approved ? 'Design approved by client.' : 'Waiting for final client approval.'}</p>}
         <div className="staff-actions">
-          <button type="button" className="portal-secondary" onClick={() => void openBrief(brief.id)}>Open brief</button>
+          <button type="button" className="portal-secondary" onClick={() => void openBrief(brief.id)}>{client && <MessageSquare size={16} aria-hidden="true" />}{client ? 'Open discussion' : 'Open brief'}</button>
           {canUpdate && admin && !brief.phase_id && <button type="button" className="portal-primary" disabled={busy} onClick={() => void change(brief, 'start')}>Start intake</button>}
           {owns && active && design && brief.status === 'designing' && <button type="button" className="portal-primary" disabled={busy} onClick={() => void change(brief, 'submit-design')}>Request client approval</button>}
           {client && design && brief.status === 'review' && !brief.design_approved && <>
@@ -131,20 +212,26 @@ export default function AssignmentWorkflow({ token, user, onChange }: { token: s
         </form>}
       </li>;
     })}</ul>
-    {opened && <PortalDialog title={opened.title} description={opened.description} onDismiss={() => setOpened(undefined)}>
-      <dl className="staff-brief-data">
-        {opened.expected_deliverables && <div><dt>Deliverables</dt><dd>{opened.expected_deliverables}</dd></div>}
-        {opened.brand_guidelines && <div><dt>Brand guidelines</dt><dd>{opened.brand_guidelines}</dd></div>}
-        {opened.reference_links && <div><dt>Reference links</dt><dd>{opened.reference_links}</dd></div>}
-      </dl>
-      {Boolean(opened.references?.length) && <ul>{opened.references?.map((file) => <li key={file.id}>
-        <button type="button" className="portal-secondary" onClick={() => void downloadReference(file)}>{file.filename}</button>
-      </li>)}</ul>}
-      {downloadError && <p role="alert">{downloadError}</p>}
-      {history.length > 0 && <details><summary>Assignment history</summary><ol>{history.map((event) => <li key={event.id}>
-        {event.notes || event.status}{event.changed_by_name && ' · ' + event.changed_by_name}
-      </li>)}</ol></details>}
-      <CreativeDiscussionHub token={token} user={user} initialRequestId={opened.id} />
+    {opened && <PortalDialog className="staff-workflow-dialog staff-discussion-dialog" title={opened.title} description="" onDismiss={() => setOpened(undefined)}>
+      <div className="staff-discussion-details">
+        {(opened.description?.trim() !== opened.title.trim() && Boolean(opened.description) || opened.expected_deliverables ||
+          opened.brand_guidelines || opened.reference_links || Boolean(opened.references?.length)) && (
+          <details>
+            <summary>Brief details</summary>
+            <dl className="staff-brief-data">
+              {opened.description && opened.description.trim() !== opened.title.trim() && <div><dt>Requirements</dt><dd>{opened.description}</dd></div>}
+              {opened.expected_deliverables && <div><dt>Deliverables</dt><dd>{opened.expected_deliverables}</dd></div>}
+              {opened.brand_guidelines && <div><dt>Brand guidelines</dt><dd>{opened.brand_guidelines}</dd></div>}
+              {opened.reference_links && <div><dt>Reference links</dt><dd>{opened.reference_links}</dd></div>}
+            </dl>
+            {Boolean(opened.references?.length) && <ul>{opened.references?.map(file => <li key={file.id}>
+              <button type="button" className="portal-secondary" onClick={() => void downloadReference(file)}>{file.filename}</button>
+            </li>)}</ul>}
+            {downloadError && <p role="alert">{downloadError}</p>}
+          </details>
+        )}
+      </div>
+      <BriefDiscussion brief={opened} token={token} user={user} />
     </PortalDialog>}
   </section>;
 }

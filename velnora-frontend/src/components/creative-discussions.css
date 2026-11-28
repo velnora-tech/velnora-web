@@ -139,3 +139,40 @@
   .brief-chat-thread-title { flex-wrap: wrap; }
   .brief-chat-thread-header, .brief-chat-messages, .brief-chat-composer { padding-inline: .65rem; }
 }
+
+.brief-chat.brief-chat-embedded {
+  grid-template-rows: minmax(0, 1fr);
+  height: clamp(20rem, 54dvh, 34rem);
+}
+
+.brief-chat-embedded .brief-chat-messages:has(> .brief-chat-empty) {
+  display: grid;
+  place-items: safe center;
+}
+
+.brief-chat-embedded .brief-chat-empty {
+  min-height: 0;
+  padding: .65rem;
+}
+
+.brief-chat-embedded .brief-chat-thread-title p {
+  margin-top: 0;
+}
+
+@media (max-width: 560px) {
+  .brief-chat.brief-chat-embedded {
+    height: clamp(16rem, 56dvh, 30rem);
+  }
+
+  .brief-chat-embedded .brief-chat-composer textarea {
+    font-size: 1rem;
+  }
+
+  .brief-chat-embedded .brief-chat-compose-actions :is(button, summary) {
+    min-height: 44px;
+  }
+}
+
+.brief-chat-thread[data-compact='true'] {
+  grid-template-rows: minmax(0, 1fr) auto;
+}

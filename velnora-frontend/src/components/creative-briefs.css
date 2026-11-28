@@ -103,3 +103,14 @@
   .briefs-views button { padding-inline: .35rem; }
   .briefs-stages { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+.briefs[data-client='true'] .brief-row .brief-open {
+  grid-template-columns: minmax(0, 2.7fr) minmax(0, 1fr) minmax(0, .85fr) auto;
+}
+
+@container (max-width: 42rem) {
+  .briefs[data-client='true'] .brief-row .brief-open {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "title arrow" "status date";
+  }
+}

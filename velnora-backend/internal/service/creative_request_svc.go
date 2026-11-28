@@ -69,7 +69,7 @@ func (s *CreativeRequestSvc) CreateRequest(ctx context.Context, input *domain.Up
 	// Create initial history log
 	history := &domain.CreativeRequestHistory{
 		CreativeRequestID: req.ID,
-		Status:            "pending",
+		Status:            req.Status,
 		ChangedBy:         input.ClientID, // In this flow, client_id is a user_id
 		Notes:             "Creative request submitted by client.",
 	}

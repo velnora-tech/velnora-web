@@ -178,6 +178,9 @@ export interface Project {
 }
 
 export const projectApi = {
+  createWorkspace: (token: string, workspace: { name: string; requirements: string; budget: string; delivery_date: string | null }) =>
+    request<Project>('/projects', { token, method: 'POST', body: JSON.stringify(workspace) }),
+
   list: (token: string) =>
     request<Project[]>('/projects', { token }),
 
@@ -189,6 +192,23 @@ export const projectApi = {
 };
 
 // ── Health ────────────────────────────────────────────────
+export interface ClientNotification {
+  id: number;
+  title: string;
+  message: string;
+  created_at: string;
+  read: boolean;
+}
+
+export const clientNotificationsApi = {
+  list: (token: string, signal?: AbortSignal) =>
+    request<ClientNotification[]>('/client/notifications', { token, signal, cache: 'no-store' }),
+  markRead: (token: string, throughId: number) =>
+    request<{ saved: boolean }>('/client/notifications', {
+      token, method: 'PATCH', body: JSON.stringify({ through_id: throughId }),
+    }),
+};
+
 export const healthApi = {
   check: () => request<{ status: string }>('/health'),
 };
@@ -977,6 +997,8 @@ export interface WorkflowBrief {
 type WorkflowAction = 'start' | 'submit-design' | 'approve-design' | 'revise-design' | 'advance' | 'assign' | 'progress';
 
 export const staffWorkflowApi = {
+  createProjectBrief: (token: string, projectId: number, brief: { title: string; description: string }) =>
+    request<{ id: number }>(`/admin/projects/${projectId}/brief`, { token, method: 'POST', body: JSON.stringify(brief) }),
   structure: (token: string) => request<{
     staff: StaffNode[];
     phases: { id: number; label: string; owner_id: number | null; role_id: number | null }[];

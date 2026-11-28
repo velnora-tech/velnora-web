@@ -32,11 +32,12 @@ export function PortalPageHeading({ title, description, children }: {
   );
 }
 
-export function PortalDialog({ title, description, onDismiss, children }: {
+export function PortalDialog({ title, description, onDismiss, children, className }: {
   title: string;
   description: string;
   onDismiss: () => void;
   children: ReactNode;
+  className?: string;
 }) {
   const id = useId();
   const ref = useRef<HTMLDialogElement>(null);
@@ -58,7 +59,7 @@ export function PortalDialog({ title, description, onDismiss, children }: {
     <dialog
       ref={ref}
       data-lenis-prevent
-      className="portal-dialog overflow-y-auto custom-scrollbar overscroll-contain"
+      className={["portal-dialog overflow-y-auto custom-scrollbar overscroll-contain", className].filter(Boolean).join(" ")}
       aria-labelledby={`${id}-title`}
       aria-describedby={`${id}-description`}
       onCancel={(event) => { event.preventDefault(); onDismiss(); }}
@@ -107,11 +108,13 @@ interface PortalShellProps<T extends string> {
   onSignOut: () => void;
   actions?: ReactNode;
   workspaceLink?: { href: string; label: string; icon: LucideIcon };
+  mobileNavigation?: ReactNode;
   children: ReactNode;
+  className?: string;
 }
 
 export default function PortalShell<T extends string>({
-  label, sections, active, onSelect, userName, onSignOut, actions, workspaceLink, children,
+  label, sections, active, onSelect, userName, onSignOut, actions, workspaceLink, mobileNavigation, children,
 }: PortalShellProps<T>) {
   const sectionName = sections.find((section) => section.id === active)?.label;
   const displayName = userName?.trim() || label;
@@ -175,7 +178,7 @@ export default function PortalShell<T extends string>({
             </button>
           </div>
         </header>
-        <nav className="portal-mobile-nav" aria-label={label + ' mobile navigation'}>
+        {mobileNavigation ?? <nav className="portal-mobile-nav" aria-label={label + ' mobile navigation'}>
           <label>
             <span>Workspace section</span>
             <select value={active} onChange={(event) => {
@@ -192,7 +195,7 @@ export default function PortalShell<T extends string>({
             </select>
           </label>
           {workspaceLink && <Link href={workspaceLink.href}>{workspaceLink.label}</Link>}
-        </nav>
+        </nav>}
         {children}
       </div>
     </div>

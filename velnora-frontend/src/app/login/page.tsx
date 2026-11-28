@@ -131,7 +131,7 @@ export default function LoginPage() {
       if (!res.token) throw new Error('Could not open your workspace. Please try again.');
       localStorage.setItem('velnora_token', res.token);
       if (res.user) localStorage.setItem('velnora_user', JSON.stringify(res.user));
-      router.push('/dashboard');
+      router.replace(res.user ? workspaceForRole(res.user.role) : '/dashboard');
     } catch (err) {
       setCaptchaToken('');
       setCaptchaAttempt((attempt) => attempt + 1);

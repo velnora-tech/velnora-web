@@ -930,7 +930,7 @@ export default function AdminPage() {
           <PortfolioTab token={token || ''} />
         )}
         {activeTab === 'structure' && token && <StaffStructure token={token} />}
-        {activeTab === 'workflow' && token && user && <AssignmentWorkflow token={token} user={user} />}
+        {activeTab === 'workflow' && token && user && <AssignmentWorkflow token={token} user={user} projects={projects} />}
         {activeTab === 'profiles' && token && <WebsiteProfilesTab token={token} />}
 
       </main>

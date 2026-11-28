@@ -26,10 +26,10 @@ func (r *CreativeRequestRepo) CreateRequest(ctx context.Context, req *domain.Cre
 			target_audience, platform, dimensions, reference_links, expected_deliverables, brand_guidelines, status
 		)
 		VALUES ($1, NULLIF($2, 0), $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
-		RETURNING id, created_at, updated_at
+		RETURNING id, created_at, updated_at, status, phase_id, assigned_to
 	`, req.ClientID, req.ProjectID, req.Title, req.Description, req.ServiceType, req.Priority, req.Deadline,
 			req.TargetAudience, req.Platform, req.Dimensions, req.ReferenceLinks, req.ExpectedDeliverables, req.BrandGuidelines, req.Status,
-		).Scan(&req.ID, &req.CreatedAt, &req.UpdatedAt)
+		).Scan(&req.ID, &req.CreatedAt, &req.UpdatedAt, &req.Status, &req.PhaseID, &req.AssignedTo)
 	})
 	if err != nil {
 		return fmt.Errorf("insert creative request: %w", err)

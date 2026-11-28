@@ -1,0 +1,260 @@
+.portal-header-actions .client-menu-trigger,
+.portal-content .client-mobile-current,
+.client-mobile-overview {
+  display: none;
+}
+
+.client-assistant-chat {
+  display: grid;
+  gap: .5rem;
+  max-height: min(21rem, 45dvh);
+  margin-block: .75rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.client-assistant-chat p {
+  padding: .65rem .8rem;
+  border-radius: .65rem;
+  background: var(--portal-nav-bg);
+}
+
+.client-assistant-chat [data-speaker='client'] {
+  justify-self: end;
+  background: var(--portal-active);
+}
+
+.client-assistant-ask {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: .5rem;
+}
+
+.client-assistant-ask input {
+  width: 100%;
+  min-height: 44px;
+  padding-inline: .65rem;
+  border: 1px solid var(--portal-border);
+  border-radius: .5rem;
+  background: var(--portal-surface);
+  color: var(--portal-ink);
+  font-size: 1rem;
+}
+
+.client-assistant-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin-block: .75rem;
+}
+
+.client-assistant-links {
+  margin-block: .85rem .25rem;
+}
+
+.client-assistant-links summary {
+  cursor: pointer;
+}
+
+.portal-shell .client-assistant-launch {
+  position: fixed;
+  z-index: 30;
+  inset-inline-end: max(1rem, env(safe-area-inset-right));
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  min-height: 48px;
+  gap: .5rem;
+  padding-inline: 1rem;
+  border-radius: 999px;
+  box-shadow: 0 6px 22px #07232735;
+}
+
+.client-workspace-list {
+  margin-block: .85rem;
+}
+
+@media (max-width: 850px) {
+  .portal-header-actions .client-menu-trigger {
+    display: inline-grid;
+  }
+
+  .client-mobile-menu {
+    display: grid;
+    gap: .3rem;
+    margin-top: .65rem;
+  }
+
+  .client-mobile-menu button {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    min-height: 46px;
+    padding: .6rem .7rem;
+    border-radius: .55rem;
+    color: var(--portal-ink);
+    text-align: start;
+  }
+
+  .client-mobile-menu button[aria-current='page'] {
+    background: var(--portal-active);
+    color: var(--portal-accent-ink);
+    font-weight: 700;
+  }
+
+  .client-menu-dialog .portal-dialog-heading p:empty { display: none; }
+}
+
+@media (max-width: 650px) {
+  .portal-content .client-workspaces-desktop,
+  .portal-content .client-overview-desktop,
+  .portal-content .client-overview-brief-button {
+    display: none;
+  }
+
+  .portal-content .client-mobile-current {
+    display: inline-flex;
+    justify-self: start;
+    min-height: 44px;
+  }
+
+  .client-mobile-overview {
+    display: grid;
+    gap: .9rem;
+    padding: 1rem;
+    overflow-wrap: anywhere;
+  }
+
+  .client-workspace-card-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: start;
+    justify-content: space-between;
+    gap: .5rem;
+  }
+
+  .client-workspace-card-heading > div { min-width: 0; }
+
+  .client-workspace-card-heading .portal-kicker {
+    color: var(--portal-muted);
+    font-size: .75rem;
+    font-weight: 650;
+  }
+
+  .client-mobile-overview h2 {
+    margin-top: .12rem;
+    font-size: 1.25rem;
+    font-weight: 700;
+  }
+
+  .client-workspace-progress {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: .35rem;
+    color: var(--portal-muted);
+    font-size: .85rem;
+  }
+
+  .client-workspace-progress > span { text-transform: capitalize; }
+
+  .client-workspace-progress progress {
+    grid-column: 1 / -1;
+    width: 100%;
+    height: .5rem;
+    accent-color: var(--portal-accent-ink);
+  }
+
+  .client-mobile-actions,
+  .client-assistant-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .5rem;
+  }
+
+  .client-mobile-overview button,
+  .client-workspace-dialog button,
+  .client-assistant-dialog button {
+    min-height: 44px;
+    white-space: normal;
+  }
+
+  dialog.portal-dialog.client-workspace-dialog {
+    width: calc(100% - 1rem);
+    max-width: none;
+    max-height: calc(100dvh - 1rem);
+  }
+
+  :is(.client-assistant-dialog, .client-workspace-dialog) .portal-dialog-inner {
+    padding: .9rem;
+  }
+
+  dialog.portal-dialog:is(.client-assistant-dialog, .client-menu-dialog) {
+    inset: auto 0 0;
+    width: 100%;
+    max-width: none;
+    max-height: min(88dvh, calc(100dvh - env(safe-area-inset-top)));
+    margin: 0;
+    border-radius: 1.25rem 1.25rem 0 0;
+  }
+
+  .portal-dialog:is(.client-assistant-dialog, .client-menu-dialog) .portal-dialog-inner {
+    padding: 1rem 1rem max(1rem, env(safe-area-inset-bottom));
+  }
+
+  .client-assistant-dialog .portal-dialog-heading {
+    padding-bottom: .65rem;
+  }
+
+  .client-assistant-dialog .portal-dialog-heading h2 {
+    font-size: 1.2rem;
+  }
+
+  .client-assistant-dialog .client-assistant-ask {
+    position: sticky;
+    bottom: 0;
+    padding-top: .6rem;
+    background: var(--portal-surface);
+  }
+
+}
+
+.client-brief-search {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: .65rem;
+  padding: .85rem 1rem;
+}
+
+.client-brief-search label {
+  display: grid;
+  gap: .35rem;
+  min-width: 0;
+  font-size: .86rem;
+  font-weight: 700;
+}
+
+.client-brief-search-field {
+  position: relative;
+}
+
+.client-brief-search svg {
+  position: absolute;
+  inset-inline-start: .75rem;
+  top: 50%;
+  color: var(--portal-muted);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.client-brief-search :is(input, select) {
+  width: 100%;
+  min-height: 44px;
+  padding: .55rem .65rem;
+  border: 1px solid var(--portal-border);
+  border-radius: .55rem;
+  background: var(--portal-nav-bg);
+  color: var(--portal-ink);
+  font-size: 1rem;
+}
+
+.client-brief-search input { padding-inline-start: 2.4rem; }

@@ -1,20 +1,21 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
-  Rocket, CheckCircle, Check, Clock, AlertCircle,
+  Rocket, CheckCircle, Check, AlertCircle,
   Send, User, BarChart2, MessageSquare, 
   Activity, CheckSquare, Sparkles, DollarSign, Calendar, List,
-  FolderOpen, CheckCircle2, AlertTriangle, Download, HardDrive, Plus, Bell,
-  X, ArrowRight, Briefcase, Loader2, Trash2
+  FolderOpen, CheckCircle2, Download, HardDrive, Plus, Bell,
+  X, ArrowRight, Briefcase, Loader2, Trash2, Menu, Search, LifeBuoy
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { authApi, assetApi, creativeRequestApi, DashboardSummary, isCreativeProduction, pricingApi, projectApi, type PricingItem } from '@/lib/api';
+import { authApi, clientNotificationsApi, type ClientNotification, creativeRequestApi, listAllCreativeRequests, type CreativeRequest, pricingApi, projectApi, type PricingItem } from '@/lib/api';
 import CreativeAssetLibrary from '@/components/CreativeAssetLibrary';
 import CreativeRequestModal from '@/components/CreativeRequestModal';
 import AssignmentWorkflow from '@/components/AssignmentWorkflow';
-import CreativeRequestsList from '@/components/CreativeRequestsList';
-import RecentUploadsTimeline from '@/components/RecentUploadsTimeline';
+import ClientAssistant from '@/components/ClientAssistant';
+import './client-mobile.css';
+import { briefStatusLabels } from '@/components/CreativeRequestsList';
 import ApplyServiceModal from '@/components/ApplyServiceModal';
 import ServicePrice from '@/components/ServicePrice';
 import PortalShell, { PortalDialog, PortalMetric, PortalPageHeading, type PortalSection } from '@/components/PortalShell';
@@ -25,11 +26,10 @@ import ClientProfileSettings from '@/components/ClientProfileSettings';
 type ClientSection = 'overview' | 'requests' | 'messages' | 'assets' | 'services' | 'activity' | 'tasks' | 'profile';
 const clientSections: readonly PortalSection<ClientSection>[] = [
   { id: 'overview', label: 'Overview', icon: BarChart2, group: 'Workspace', description: 'Track your workspaces, creative briefs, and campaign deliverables.' },
-  { id: 'requests', label: 'Creative briefs', icon: Briefcase, group: 'Workspace', description: 'Follow your briefs from submission through review.' },
+  { id: 'requests', label: 'Creative briefs', icon: Briefcase, group: 'Workspace', description: 'Track brief progress, review designs, and discuss your work.' },
   { id: 'messages', label: 'Messages', icon: MessageSquare, group: 'Workspace', description: 'Discuss feedback and decisions with your agency team.' },
   { id: 'assets', label: 'Asset library', icon: FolderOpen, group: 'Workspace', description: 'Find shared files and download campaign deliverables.' },
   { id: 'services', label: 'Services', icon: Sparkles, group: 'Account', description: 'Explore agency services and request a scope of work.' },
-  { id: 'activity', label: 'Campaign activity', icon: Activity, group: 'Workspace', description: 'Review campaign milestones, tasks, and tracked KPIs.' },
   { id: 'tasks', label: 'Tasks & requests', icon: CheckSquare, group: 'Workspace', description: 'Share new requirements for the selected workspace.' },
   { id: 'profile', label: 'Profile & security', icon: User, group: 'Account', description: 'Manage your personal details and sign-in settings.' },
 ];
@@ -38,9 +38,7 @@ export default function DashboardPage() {
   const [user, setUser] = useState<any>(null);
   const [projects, setProjects] = useState<any[]>([]);
   const [selectedProject, setSelectedProject] = useState<any>(null);
-  const [tasks, setTasks] = useState<any[]>([]);
   const [requests, setRequests] = useState<any[]>([]);
-  const [kpis, setKpis] = useState<any[]>([]);
   const [services, setServices] = useState<PricingItem[]>([]);
   const [pricingStatus, setPricingStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [pricingAttempt, setPricingAttempt] = useState(0);
@@ -52,15 +50,26 @@ export default function DashboardPage() {
   // Apply Modal state
   const [showApplyModal, setShowApplyModal] = useState(false);
   const [showRequestModal, setShowRequestModal] = useState(false);
+  const [showAssistant, setShowAssistant] = useState(false);
+  const [showWorkspaceManager, setShowWorkspaceManager] = useState(false);
+  const [showClientMenu, setShowClientMenu] = useState(false);
+  const [briefSearch, setBriefSearch] = useState('');
+  const [briefStatus, setBriefStatus] = useState('');
+  const [workspaceBriefs, setWorkspaceBriefs] = useState<CreativeRequest[]>();
+  const [progressLoadError, setProgressLoadError] = useState(false);
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
   const [refreshTrigger, setRefreshTrigger] = useState(0);
-  const [summary, setSummary] = useState<DashboardSummary | null>(null);
   const [selectedProduct, setSelectedProduct] = useState<PricingItem | null>(null);
   const [newBudget, setNewBudget] = useState('');
   const [newReqs, setNewReqs] = useState('');
   const [newDeliveryDate, setNewDeliveryDate] = useState('');
   const [submittingApply, setSubmittingApply] = useState(false);
-  const [notifications, setNotifications] = useState<any[]>([]);
+  const [notifications, setNotifications] = useState<ClientNotification[]>([]);
+  const [notificationError, setNotificationError] = useState('');
+  const [markingNotifications, setMarkingNotifications] = useState(false);
+  const notificationRefresh = useRef<(() => void) | null>(null);
+  const readThrough = useRef(0);
+  const unreadCount = notifications.filter(item => !item.read).length;
   const [showNotifications, setShowNotifications] = useState(false);
 
   // Create Workspace Modal state
@@ -80,34 +89,21 @@ export default function DashboardPage() {
     e.preventDefault();
     if (!wsName.trim() || !token) return;
     setSubmittingWs(true);
-    const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
     try {
-      const res = await fetch(`${API_BASE}/projects`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({
-          name: wsName.trim(),
-          requirements: wsRequirements.trim() || 'Client Workspace',
-          budget: wsBudget.trim() || 'Custom Scope',
-          delivery_date: wsDeliveryDate ? new Date(wsDeliveryDate).toISOString() : null
-        })
+      const workspace = await projectApi.createWorkspace(token, {
+        name: wsName.trim(),
+        requirements: wsRequirements.trim() || 'Client Workspace',
+        budget: wsBudget.trim() || 'Custom Scope',
+        delivery_date: wsDeliveryDate ? new Date(wsDeliveryDate).toISOString() : null,
       });
-      if (res.ok) {
-        const newProj = await res.json();
-        setProjects(prev => [newProj, ...prev]);
-        setSelectedProject(newProj);
-        setShowCreateWorkspaceModal(false);
-        setWsName('');
-        setWsRequirements('');
-        setWsBudget('');
-        setWsDeliveryDate('');
-        loadDashboard(token);
-      } else {
-        alert('Failed to create workspace.');
-      }
+      setProjects(previous => [workspace, ...previous]);
+      setSelectedProject(workspace);
+      setShowCreateWorkspaceModal(false);
+      setWsName('');
+      setWsRequirements('');
+      setWsBudget('');
+      setWsDeliveryDate('');
+      void loadDashboard(token);
     } catch (err) {
       console.error(err);
       alert('Error creating workspace');
@@ -138,60 +134,98 @@ export default function DashboardPage() {
     return matchesCategory && (item.name.toLowerCase().includes(search) || item.description.toLowerCase().includes(search));
   });
 
+  useEffect(() => {
+    if (!token || user?.role !== 'client') return;
+    const controller = new AbortController();
+    let pending = false;
+    readThrough.current = 0;
+
+    async function refreshNotifications() {
+      if (pending || document.hidden) return;
+      pending = true;
+      try {
+        const items = await clientNotificationsApi.list(token!, controller.signal);
+        if (controller.signal.aborted) return;
+        setNotifications(items.map(item => item.id <= readThrough.current ? { ...item, read: true } : item));
+        setNotificationError('');
+      } catch {
+        if (!controller.signal.aborted) setNotificationError('Could not check for updates.');
+      } finally {
+        pending = false;
+      }
+    }
+
+    const refresh = () => { void refreshNotifications(); };
+    notificationRefresh.current = refresh;
+    refresh();
+    const interval = window.setInterval(refresh, 3 * 60 * 1000);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      controller.abort();
+      window.clearInterval(interval);
+      document.removeEventListener('visibilitychange', refresh);
+      notificationRefresh.current = null;
+    };
+  }, [token, user?.id, user?.role]);
+
+  async function markNotificationsRead() {
+    if (!token || !unreadCount || markingNotifications) return;
+    const throughId = Math.max(...notifications.map(item => item.id));
+    setMarkingNotifications(true);
+    setNotificationError('');
+    try {
+      await clientNotificationsApi.markRead(token, throughId);
+      readThrough.current = Math.max(readThrough.current, throughId);
+      setNotifications(items => items.map(item => item.id <= throughId ? { ...item, read: true } : item));
+    } catch {
+      setNotificationError('Could not mark updates as read.');
+    } finally {
+      setMarkingNotifications(false);
+    }
+  }
+
+  useEffect(() => {
+    if (activeTab !== 'requests' || !token) return;
+    const controller = new AbortController();
+    void listAllCreativeRequests(token, controller.signal)
+      .then(briefs => {
+        if (controller.signal.aborted) return;
+        setWorkspaceBriefs(briefs);
+        setProgressLoadError(false);
+      })
+      .catch(() => { if (!controller.signal.aborted) setProgressLoadError(true); });
+    return () => controller.abort();
+  }, [activeTab, token, refreshTrigger]);
+
+  useEffect(() => {
+    function restoreSection() {
+      const sectionId = new URLSearchParams(window.location.search).get('section');
+      const section = clientSections.find(item => item.id === sectionId);
+      setActiveTab(section?.id ?? 'overview');
+    }
+    restoreSection();
+    window.addEventListener('popstate', restoreSection);
+    return () => window.removeEventListener('popstate', restoreSection);
+  }, []);
+
   const handleTabChange = (tabId: ClientSection) => {
-    setActiveTab(tabId);
+    const next = tabId === 'activity' ? 'requests' : tabId;
+    if (next === activeTab) return;
+    const url = new URL(window.location.href);
+    if (next === 'overview') url.searchParams.delete('section');
+    else url.searchParams.set('section', next);
+    window.history.pushState(null, '', url);
+    setActiveTab(next);
     window.scrollTo({ top: 0, behavior: 'instant' });
   };
 
-  // Dynamically calculate real campaign delivery progress percentage from creative requests, tasks & verification phase data
   const calculateRealProgress = (): number => {
     if (!selectedProject) return 0;
-    
-    // 1. Check creative requests / briefs linked to this project or workspace first
-    const projReqs = (requests || []).filter((r: any) => 
-      (r.project_id && r.project_id === selectedProject.id) ||
-      (r.project_name && r.project_name.toLowerCase() === selectedProject.name.toLowerCase()) ||
-      (r.service_type && r.service_type.toLowerCase() === selectedProject.name.toLowerCase())
-    );
+    if (selectedProject.status === 'completed') return 100;
 
-    if (projReqs.length > 0) {
-      const totalProg = projReqs.reduce((acc: number, req: any) => {
-        let p = req.progress || 0;
-        if (p === 0) {
-          if (req.status === 'completed') p = 100;
-          else if (req.status === 'review') p = 85;
-          else if (req.status === 'needs_revision') p = 60;
-          else if (isCreativeProduction(req.status)) p = 50;
-          else if (req.status === 'assigned') p = 25;
-          else p = 10;
-        }
-        return acc + p;
-      }, 0);
-      return Math.round(totalProg / projReqs.length);
-    }
-
-    // 2. Check real task completion ratio if tasks exist for this project
-    const projTasks = (tasks || []).filter(t => !t.project_id || t.project_id === selectedProject.id);
-    if (projTasks.length > 0) {
-      const doneTasks = projTasks.filter(t => t.status === 'done').length;
-      return Math.round((doneTasks / projTasks.length) * 100);
-    }
-
-    // 3. Otherwise, if 0 briefs and 0 tasks exist in this workspace:
-    const statusLower = (selectedProject.status || '').toLowerCase();
-    if (statusLower === 'completed') return 100;
-    
-    const vPhase = selectedProject.verification_phase || 1;
-    if (vPhase === 3) return 100;
-    if (vPhase === 2) return 65;
-
-    const phaseLower = (selectedProject.phase || '').toLowerCase();
-    if (phaseLower === 'completed' || phaseLower === 'delivered') return 100;
-    if (phaseLower === 'execution' || phaseLower === 'working') return 75;
-    if (phaseLower === 'strategy' || phaseLower === 'assigned') return 50;
-
-    // 0 briefs and 0 tasks in Phase 1 = 0%
-    return 0;
+    const briefs = requests.filter(brief => Number(brief.project_id) === Number(selectedProject.id));
+    if (!briefs.length) return 0;
+    return Math.round(briefs.reduce((total, brief) => total + (brief.status === 'completed' ? 100 : Number(brief.progress ?? 0)), 0) / briefs.length);
   };
 
   const handleDeleteWorkspace = async (e: React.MouseEvent, projId: number, projName: string) => {
@@ -289,97 +323,17 @@ export default function DashboardPage() {
             const match = clientProjects.find(p => p.id === prev.id);
             return match || clientProjects[0];
           });
-          // Also fetch project details for the active project
-          const currentProj = clientProjects.find(p => p.id === selectedProject?.id) || clientProjects[0];
-          loadProjectDetails(currentProj.id, authToken);
         } else {
           setSelectedProject(null);
-          setTasks([]);
-          setKpis([]);
         }
       }
 
-      // Fetch summary
       try {
-        const sumRes = await assetApi.summary(authToken);
-        setSummary(sumRes);
+        const reqs = await creativeRequestApi.list(authToken, { limit: 50 });
+        setRequests(reqs.requests ?? []);
       } catch {
-        setSummary(null);
+        setRequests([]);
       }
-
-      // Load client creative requests & build notifications list
-      let notifyList: any[] = [];
-      try {
-        const reqsRes = await creativeRequestApi.list(authToken, { limit: 50 });
-        const reqs = reqsRes.requests || [];
-        setRequests(reqs);
-        reqs.forEach((r: any) => {
-          const timestamp = r.updated_at ? new Date(r.updated_at) : new Date(r.created_at);
-          if (r.status === 'completed' || r.status === 'approved') {
-            notifyList.push({
-              id: `req-status-${r.id}-${r.status}`,
-              type: 'success',
-              title: r.status === 'approved' ? 'Brief Approved' : 'Brief Completed',
-              message: `Creative Brief "${r.title}" is ${r.status}. Check the creative asset log.`,
-              time: timestamp
-            });
-          } else if (r.status === 'assigned' || isCreativeProduction(r.status)) {
-            notifyList.push({
-              id: `req-status-${r.id}-${r.status}`,
-              type: 'info',
-              title: 'Brief Work in Progress',
-              message: `Work is underway on brief "${r.title}".`,
-              time: timestamp
-            });
-          } else if (r.status === 'needs_revision') {
-            notifyList.push({
-              id: `req-status-${r.id}-revision`,
-              type: 'warning',
-              title: 'Revision Logged',
-              message: `Brief "${r.title}" status changed to revision request.`,
-              time: timestamp
-            });
-          }
-        });
-      } catch (e) {
-        console.warn("Could not load creative brief histories for notifications", e);
-      }
-
-      // Add project phase notifications
-      if (clientProjects && clientProjects.length > 0) {
-        clientProjects.forEach((p: any) => {
-          const timestamp = p.created_at ? new Date(p.created_at) : new Date();
-          if (p.phase === 'execution') {
-            notifyList.push({
-              id: `proj-phase-${p.id}-exec`,
-              type: 'success',
-              title: 'Phase Update: Execution',
-              message: `Project "${p.name}" has moved to active execution & delivery.`,
-              time: timestamp
-            });
-          } else if (p.phase === 'strategy') {
-            notifyList.push({
-              id: `proj-phase-${p.id}-strat`,
-              type: 'info',
-              title: 'Phase Update: Strategy',
-              message: `Project "${p.name}" is now in strategy and competitor audit phase.`,
-              time: timestamp
-            });
-          } else {
-            notifyList.push({
-              id: `proj-phase-${p.id}-onboarding`,
-              type: 'info',
-              title: 'Project Initiated',
-              message: `Campaign brief created for "${p.name}". Currently in onboarding/intake phase.`,
-              time: timestamp
-            });
-          }
-        });
-      }
-
-      // Sort notifications by date desc
-      notifyList.sort((a, b) => b.time.getTime() - a.time.getTime());
-      setNotifications(notifyList);
     } catch {
       localStorage.removeItem('velnora_token');
       setToken(null);
@@ -390,29 +344,8 @@ export default function DashboardPage() {
     }
   };
 
-  const loadProjectDetails = async (projectId: number, authToken: string) => {
-    const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
-    setTasks([]);
-    setKpis([]);
-    try {
-      const headers = { Authorization: 'Bearer ' + authToken };
-      const projectPath = API_BASE + '/projects/' + projectId;
-      const [tasksRes, kpisRes] = await Promise.all([
-        fetch(projectPath + '/tasks', { headers }),
-        fetch(projectPath + '/kpis', { headers }),
-      ]);
-      if (tasksRes.ok) setTasks(await tasksRes.json());
-      if (kpisRes.ok) setKpis(await kpisRes.json());
-    } catch (e) {
-      console.error("Failed to load project details:", e);
-    }
-  };
-
   const handleSelectProject = (proj: any) => {
     setSelectedProject(proj);
-    if (token) {
-      loadProjectDetails(proj.id, token);
-    }
   };
 
   const handleLogout = async () => {
@@ -424,26 +357,6 @@ export default function DashboardPage() {
       // The local VELNORA session has already been cleared.
     }
     router.push('/login');
-  };
-
-  const handleToggleTask = async (taskId: number, currentStatus: string) => {
-    const nextStatus = currentStatus === 'done' ? 'todo' : 'done';
-    setTasks(prev => prev.map(t => t.id === taskId ? { ...t, status: nextStatus } : t));
-
-    if (!token) return;
-    try {
-      const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
-      await fetch(`${API_BASE}/tasks/${taskId}/status`, {
-        method: 'PATCH',
-        headers: { 
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}` 
-        },
-        body: JSON.stringify({ status: nextStatus })
-      });
-    } catch (e) {
-      console.error(e);
-    }
   };
 
   const handleApplyService = async (e: React.FormEvent) => {
@@ -529,7 +442,6 @@ export default function DashboardPage() {
         setTicketStatus('success');
         setTicketSubject('');
         setTicketMessage('');
-        loadProjectDetails(selectedProject.id, token);
       } else {
         setTicketStatus('error');
       }
@@ -554,22 +466,34 @@ export default function DashboardPage() {
   const targetDate = selectedProject?.delivery_date ? new Date(selectedProject.delivery_date) : null;
   const section = clientSections.find((item) => item.id === activeTab) ?? clientSections[0];
   const showWorkspacePicker = activeTab !== 'profile' && activeTab !== 'services';
+  const briefQuery = briefSearch.trim().toLowerCase();
+  const visibleBriefs = (workspaceBriefs ?? []).filter(brief => {
+    if (selectedProject && (selectedProject.id > 0 ? Number(brief.project_id) !== Number(selectedProject.id) : Boolean(brief.project_id))) return false;
+    if (briefStatus && brief.status !== briefStatus) return false;
+    return !briefQuery || [brief.title, brief.description, brief.service_type, String(brief.id), '#' + brief.id, brief.project_name]
+      .some(value => value?.toLowerCase().includes(briefQuery));
+  });
 
   return (
     <PortalShell label="Client portal" sections={clientSections} active={activeTab} onSelect={handleTabChange}
-      userName={user?.name} onSignOut={handleLogout} actions={
+      mobileNavigation={false}
+      userName={user?.name} onSignOut={handleLogout} actions={<>
+            <button type="button" className="portal-icon-button client-menu-trigger" aria-label="Open navigation" aria-haspopup="dialog" onClick={() => {
+              setShowNotifications(false);
+              setShowClientMenu(true);
+            }}><Menu size={19} aria-hidden="true" /></button>
             <div className="relative">
               <button
-                onClick={() => setShowNotifications(!showNotifications)}
+                onClick={() => { if (!showNotifications) notificationRefresh.current?.(); setShowNotifications(!showNotifications); }}
                 className="portal-icon-button"
-                aria-label="Notifications"
+                aria-label={unreadCount ? `${unreadCount} unread updates` : 'Notifications'}
                 aria-expanded={showNotifications}
                 title="Notifications"
               >
                 <Bell className="w-3.5 h-3.5" />
-                {notifications.length > 0 && (
+                {unreadCount > 0 && (
                   <span className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-red-500 text-[8px] font-black text-white flex items-center justify-center animate-pulse shadow-md">
-                    {notifications.length}
+                    {unreadCount}
                   </span>
                 )}
               </button>
@@ -594,17 +518,18 @@ export default function DashboardPage() {
                     >
                       <div className="flex items-center justify-between pb-3 border-b border-purple-500/20 mb-3 shrink-0">
                         <span className="text-xs font-black uppercase tracking-widest text-purple-600 dark:text-purple-400 font-display">Campaign Activity Log</span>
-                        {notifications.length > 0 && (
+                        {unreadCount > 0 && (
                           <button
-                            onClick={() => setNotifications([])}
+                            onClick={() => void markNotificationsRead()} disabled={markingNotifications}
                             className="text-[10px] text-slate-500 hover:text-purple-600 dark:text-gray-400 dark:hover:text-white transition-colors uppercase font-bold cursor-pointer"
                           >
-                            Clear all
+                            Mark all as read
                           </button>
                         )}
                       </div>
 
-                      {notifications.length === 0 ? (
+                      {notificationError && <p role="alert" className="pb-2 text-xs">{notificationError}</p>}
+                      {notifications.length === 0 && !notificationError ? (
                         <div className="text-center py-8 text-xs text-slate-500 dark:text-gray-400 font-medium">
                           No recent updates.
                         </div>
@@ -625,17 +550,16 @@ export default function DashboardPage() {
                               }`}
                             >
                               <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
-                                n.type === 'success' ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20' :
-                                n.type === 'warning' ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/20' : 'bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-500/20'
+                                n.read ? 'text-slate-500 dark:text-gray-400' :
+                                'bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-500/20'
                               }`}>
-                                {n.type === 'success' ? <CheckCircle2 className="w-4 h-4" /> :
-                                 n.type === 'warning' ? <AlertTriangle className="w-4 h-4" /> : <Rocket className="w-4 h-4" />}
+                                <Bell className="w-4 h-4" aria-hidden="true" />
                               </div>
                               <div className="space-y-0.5 flex-1 min-w-0">
                                 <div className="text-xs font-black text-slate-900 dark:text-white truncate">{n.title}</div>
                                 <div className="text-[11px] text-slate-600 dark:text-gray-300 leading-relaxed break-words">{n.message}</div>
                                 <div className="text-[9px] text-slate-400 dark:text-gray-500 font-mono pt-1">
-                                  {n.time.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}
+                                  {new Date(n.created_at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}
                                 </div>
                               </div>
                             </div>
@@ -647,18 +571,30 @@ export default function DashboardPage() {
                 )}
               </AnimatePresence>
             </div>
-      }>
+      </>}>
       <main id="portal-main" className="portal-content" tabIndex={-1}>
-        <PortalPageHeading title={activeTab === 'overview' ? 'Campaign overview' : section.label} description={section.description}>
+        {showClientMenu && (
+          <PortalDialog title="Navigate" description="" className="client-menu-dialog" onDismiss={() => setShowClientMenu(false)}>
+            <nav className="client-mobile-menu" aria-label="Client sections">
+              {clientSections.map(({ id, label, icon: Icon }) => (
+                <button type="button" key={id} aria-current={id === activeTab ? 'page' : undefined} onClick={() => {
+                  setShowClientMenu(false);
+                  handleTabChange(id);
+                }}><Icon size={18} aria-hidden="true" /> <span>{label}</span></button>
+              ))}
+            </nav>
+          </PortalDialog>
+        )}
+        <PortalPageHeading title={activeTab === 'overview' ? 'Your workspace' : section.label} description={section.description}>
           {(activeTab === 'overview' || activeTab === 'requests') && token && user?.role === 'client' && (
-            <button type="button" className="portal-primary" onClick={() => setShowRequestModal(true)}>
+            <button type="button" className={activeTab === 'overview' ? 'portal-primary client-overview-brief-button' : 'portal-primary'} onClick={() => setShowRequestModal(true)}>
               <Plus size={17} aria-hidden="true" /> Request creative work
             </button>
           )}
         </PortalPageHeading>
 
         {showWorkspacePicker && (
-          <section className="portal-workspaces portal-surface" aria-labelledby="workspace-list-heading">
+          <section className="portal-workspaces portal-surface client-workspaces-desktop" aria-labelledby="workspace-list-heading">
             <div className="portal-workspace-heading">
               <div className="portal-section-heading">
                 <h2 id="workspace-list-heading">Workspaces</h2>
@@ -687,9 +623,101 @@ export default function DashboardPage() {
           </section>
         )}
 
+        {showWorkspacePicker && activeTab !== 'overview' && selectedProject && (
+          <button type="button" className="portal-secondary client-mobile-current" onClick={() => setShowWorkspaceManager(true)}>
+            <Briefcase size={16} aria-hidden="true" /> {selectedProject.name}
+          </button>
+        )}
+
+        {activeTab === 'overview' && (
+          <section className="portal-surface client-mobile-overview" aria-label="Workspace at a glance">
+            {selectedProject ? <>
+              <div className="client-workspace-card-heading">
+                <div>
+                  <p className="portal-kicker">Current workspace</p>
+                  <h2>{selectedProject.name}</h2>
+                </div>
+                <button type="button" className="portal-secondary" onClick={() => setShowWorkspaceManager(true)}>Workspaces</button>
+              </div>
+              <div className="client-workspace-progress">
+                <span>{String(selectedProject.status ?? 'pending').replaceAll('_', ' ')}</span>
+                <strong>{progress}% complete</strong>
+                <progress max={100} value={progress} aria-label="Workspace progress">{progress}%</progress>
+              </div>
+              <button type="button" className="portal-primary" onClick={() => setShowRequestModal(true)}><Plus size={17} aria-hidden="true" /> Request creative work</button>
+              <div className="client-mobile-actions">
+                <button type="button" className="portal-secondary" onClick={() => handleTabChange('requests')}><Briefcase size={17} aria-hidden="true" /> Creative briefs</button>
+                <button type="button" className="portal-secondary" onClick={() => handleTabChange('messages')}><MessageSquare size={17} aria-hidden="true" /> Messages</button>
+                <button type="button" className="portal-secondary" onClick={() => handleTabChange('assets')}><FolderOpen size={17} aria-hidden="true" /> Files</button>
+                <button type="button" className="portal-secondary" onClick={() => handleTabChange('tasks')}><LifeBuoy size={17} aria-hidden="true" /> Support</button>
+              </div>
+            </> : <>
+              <h2>{projects.length ? 'Choose a workspace' : 'Create your first workspace'}</h2>
+              <p>{projects.length ? 'Select a project to see your briefs, messages, and files.' : 'A workspace keeps your briefs, messages, and files together.'}</p>
+              <button type="button" className="portal-primary" onClick={() => projects.length ? setShowWorkspaceManager(true) : setShowCreateWorkspaceModal(true)}>
+                {projects.length ? 'Choose workspace' : 'Create workspace'}
+              </button>
+            </>}
+          </section>
+        )}
+
+        {showWorkspaceManager && (
+          <PortalDialog title="Your workspaces" description="Select the project you want to work on." className="client-workspace-dialog" onDismiss={() => setShowWorkspaceManager(false)}>
+            <ul className="portal-workspace-list client-workspace-list">
+              {projects.map(project => (
+                <li key={project.id} data-selected={project.id === selectedProject?.id}>
+                  <button type="button" className="portal-workspace-select" aria-pressed={project.id === selectedProject?.id} onClick={() => {
+                    handleSelectProject(project);
+                    setShowWorkspaceManager(false);
+                  }}>
+                    <Briefcase size={17} aria-hidden="true" /> <span>{project.name}</span>
+                  </button>
+                  <button type="button" className="portal-workspace-delete" onClick={event => handleDeleteWorkspace(event, project.id, project.name)} aria-label={'Delete workspace ' + project.name}>
+                    <Trash2 size={16} aria-hidden="true" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <div className="portal-dialog-actions">
+              <button type="button" className="portal-secondary" onClick={() => {
+                setShowWorkspaceManager(false);
+                setShowCreateWorkspaceModal(true);
+              }}><Plus size={16} aria-hidden="true" /> Create a separate workspace</button>
+            </div>
+          </PortalDialog>
+        )}
+
+        {token && user?.role === 'client' && (
+          <button type="button" className="portal-primary client-assistant-launch" aria-haspopup="dialog" onClick={() => setShowAssistant(true)}>
+            <Sparkles size={18} aria-hidden="true" /> <span>Ask assistant</span>
+          </button>
+        )}
+
+        {showAssistant && token && user?.role === 'client' && (
+          <ClientAssistant key={user.id + ':' + user.email} token={token} user={user} onUserUpdated={setUser} projects={projects} selectedProject={selectedProject}
+            onClose={() => setShowAssistant(false)}
+            onNavigate={destination => { setShowAssistant(false); handleTabChange(destination); }}
+            onChange={() => setRefreshTrigger(current => current + 1)}
+            onSupportDraft={(projectId, subject, message) => {
+              const project = projects.find(item => item.id === projectId);
+              if (!project) return;
+              handleSelectProject(project);
+              setTicketSubject(subject);
+              setTicketMessage(message);
+              setTicketStatus('idle');
+              setShowAssistant(false);
+              handleTabChange('tasks');
+            }}
+            onWorkspaceCreated={workspace => {
+              setProjects(current => [workspace, ...current.filter(item => item.id !== workspace.id)]);
+              handleSelectProject(workspace);
+            }}
+          />
+        )}
+
         {/* ── TAB 1: OVERVIEW SNAPSHOT ── */}
         {activeTab === 'overview' && (
-          <div className="space-y-8">
+          <div className="space-y-8 client-overview-desktop">
             {selectedProject && (
               <section className="portal-campaign" aria-labelledby="current-workspace-heading">
                 <div>
@@ -718,8 +746,6 @@ export default function DashboardPage() {
 
             <div className="portal-metrics portal-client-metrics" aria-label="Workspace activity">
               <PortalMetric label="Creative briefs" value={requests.length} icon={Briefcase} onClick={() => handleTabChange('requests')} />
-              <PortalMetric label="Open tasks" value={tasks.filter((task) => task.status !== 'done').length} icon={CheckSquare} onClick={() => handleTabChange('activity')} />
-              <PortalMetric label="Tracked KPIs" value={kpis.length} icon={Activity} onClick={() => handleTabChange('activity')} />
             </div>
 
             {/* Overview 2-Column Grid */}
@@ -728,20 +754,12 @@ export default function DashboardPage() {
               {/* Left 2 Cols: Metrics Overview + Quick Links */}
               <div className="lg:col-span-2 space-y-8">
                 
-                {/* Curated High-Impact Metrics */}
-                {token && summary && (
-                  <div className="space-y-3">
-                    <span className="text-[10px] font-black uppercase tracking-wider text-gray-400 light:text-slate-500">Key Performance Snapshot</span>
-                    <DashboardSummarySection summary={summary} requests={requests} selectedProject={selectedProject} />
-                  </div>
-                )}
-
                 {/* Quick Links / Next Step Entry Shortcuts */}
                 <div className="space-y-3">
                   <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-gray-400">Quick Campaign Actions</span>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <button
-                      onClick={() => setActiveTab('requests')}
+                      onClick={() => handleTabChange('requests')}
                       className="p-5 rounded-2xl glass-panel bg-white/80 dark:bg-[rgba(255,255,255,0.06)] border border-slate-200/90 dark:border-white/12 hover:bg-white/95 dark:hover:bg-purple-600/10 hover:border-purple-500/40 transition-all text-left group cursor-pointer shadow-sm"
                     >
                       <div className="w-10 h-10 rounded-xl bg-purple-500/15 border border-purple-500/30 text-purple-700 dark:text-purple-400 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
@@ -754,7 +772,7 @@ export default function DashboardPage() {
                     </button>
 
                     <button
-                      onClick={() => setActiveTab('services')}
+                      onClick={() => handleTabChange('services')}
                       className="p-5 rounded-2xl glass-panel bg-white/80 dark:bg-[rgba(255,255,255,0.06)] border border-slate-200/90 dark:border-white/12 hover:bg-white/95 dark:hover:bg-cyan-600/10 hover:border-cyan-500/40 transition-all text-left group cursor-pointer shadow-sm"
                     >
                       <div className="w-10 h-10 rounded-xl bg-cyan-500/15 border border-cyan-500/30 text-cyan-700 dark:text-cyan-400 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
@@ -767,7 +785,7 @@ export default function DashboardPage() {
                     </button>
 
                     <button
-                      onClick={() => setActiveTab('assets')}
+                      onClick={() => handleTabChange('assets')}
                       className="p-5 rounded-2xl glass-panel bg-white/80 dark:bg-[rgba(255,255,255,0.06)] border border-slate-200/90 dark:border-white/12 hover:bg-white/95 dark:hover:bg-emerald-600/10 hover:border-emerald-500/40 transition-all text-left group cursor-pointer shadow-sm"
                     >
                       <div className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-700 dark:text-emerald-400 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
@@ -876,7 +894,7 @@ export default function DashboardPage() {
                     Your campaign strategist is auditing your brand parameters. A dedicated design lead will be assigned within 48 hours. Submit your first creative brief to accelerate intake!
                   </p>
                   <button
-                    onClick={() => setActiveTab('requests')}
+                    onClick={() => handleTabChange('requests')}
                     className="w-full py-2.5 rounded-xl portal-primary text-xs font-bold transition-all flex items-center justify-center gap-1.5 shadow-md shadow-purple-500/25 cursor-pointer"
                   >
                     Go to Design Requests <ArrowRight className="w-3.5 h-3.5" />
@@ -887,24 +905,29 @@ export default function DashboardPage() {
           </div>
         )}
 
-        {/* ── TAB 2: DESIGN REQUESTS ── */}
         {activeTab === 'requests' && token && user && (
           <div className="space-y-4">
-            <AssignmentWorkflow token={token} user={user} onChange={() => setRefreshTrigger((value) => value + 1)} />
-            <CreativeRequestsList 
-              token={token} 
-              user={user} 
-              selectedProjectId={selectedProject?.id}
-              selectedProjectName={selectedProject?.name}
-              refreshTrigger={refreshTrigger}
-              onRefresh={async () => {
-                setRefreshTrigger(prev => prev + 1);
-                if (token) {
-                  const sumRes = await assetApi.summary(token);
-                  setSummary(sumRes);
-                }
-              }}
-            />
+            <section className="portal-surface client-brief-search" aria-label="Filter briefs">
+              <label>
+                <span>Search briefs</span>
+                <span className="client-brief-search-field">
+                  <Search size={18} aria-hidden="true" />
+                  <input type="search" value={briefSearch} placeholder="Brief name or number"
+                    onChange={event => setBriefSearch(event.target.value)} />
+                </span>
+              </label>
+              <label>
+                <span>Status</span>
+                <select value={briefStatus} onChange={event => setBriefStatus(event.target.value)}>
+                  <option value="">All statuses</option>
+                  {Object.entries(briefStatusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                </select>
+              </label>
+            </section>
+            {progressLoadError ? <p role="alert">Could not load workspace progress. <button type="button" className="portal-secondary" onClick={() => setRefreshTrigger(value => value + 1)}>Retry</button></p>
+              : !workspaceBriefs ? <p role="status">Loading workspace progress…</p>
+              : <AssignmentWorkflow token={token} user={user} clientBriefs={visibleBriefs} isSearching={Boolean(briefQuery || briefStatus)}
+                onChange={() => setRefreshTrigger(value => value + 1)} />}
           </div>
         )}
 
@@ -1049,115 +1072,6 @@ export default function DashboardPage() {
           </div>
         )}
 
-        {/* ── TAB 5: ACTIVITY & KPI TRACKERS ── */}
-        {activeTab === 'activity' && (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8 items-stretch">
-            {/* Checklist */}
-            <div className="glass-panel bg-white/80 dark:bg-[rgba(255,255,255,0.05)] border border-slate-200/90 dark:border-white/12 rounded-3xl p-6 shadow-sm dark:shadow-[0_8px_32px_rgba(0,0,0,0.35)] backdrop-blur-xl h-full flex flex-col justify-between">
-              <div>
-                <div className="flex items-center justify-between mb-4 pb-3 border-b border-slate-200/80 dark:border-white/10">
-                  <div className="flex items-center gap-2">
-                    <CheckSquare className="w-4 h-4 text-purple-600 dark:text-purple-400" />
-                    <h2 className="text-sm font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">Campaign Checklist</h2>
-                  </div>
-                  <span className="text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-purple-500/15 border border-purple-500/30 text-purple-700 dark:text-purple-300">
-                    {tasks.filter(t => t.status === 'done').length} / {tasks.length} Done
-                  </span>
-                </div>
-
-                <div className="space-y-2.5 max-h-[360px] overflow-y-auto pr-1 scrollbar-thin">
-                  {tasks.length === 0 ? (
-                    <div className="text-center py-12 flex flex-col items-center justify-center space-y-2">
-                      <div className="w-10 h-10 rounded-2xl bg-purple-500/15 border border-purple-500/30 text-purple-600 dark:text-purple-400 flex items-center justify-center shadow-lg shadow-purple-500/10">
-                        <CheckSquare className="w-5 h-5" />
-                      </div>
-                      <h4 className="text-xs font-extrabold text-slate-900 dark:text-white">No Checklist Tasks Assigned</h4>
-                      <p className="text-[11px] text-slate-600 dark:text-gray-400 max-w-xs">Tasks assigned by your campaign manager will appear here.</p>
-                    </div>
-                  ) : (
-                    tasks.map(task => (
-                      <div 
-                        key={task.id}
-                        onClick={() => handleToggleTask(task.id, task.status)}
-                        className={`flex items-start gap-3 p-3 rounded-xl border transition-all cursor-pointer ${
-                          task.status === 'done' 
-                            ? 'border-purple-500/10 bg-purple-950/20 text-gray-400 light:bg-slate-100 light:border-slate-200' 
-                            : 'border-white/10 bg-white/5 hover:border-purple-500/30 text-white light:bg-white light:border-slate-200 light:text-slate-800'
-                        }`}
-                      >
-                        <button className={`mt-0.5 w-4 h-4 rounded flex items-center justify-center transition-all ${
-                          task.status === 'done' ? 'bg-purple-600 text-white' : 'border border-gray-400'
-                        }`}>
-                          {task.status === 'done' && <CheckCircle2 className="w-3 h-3" />}
-                        </button>
-                        <div className="flex-1 min-w-0">
-                          <p className={`text-xs font-semibold truncate ${
-                            task.status === 'done' 
-                              ? 'line-through opacity-60' 
-                              : 'text-slate-900 dark:text-white'
-                          }`}>
-                            {task.title}
-                          </p>
-                        </div>
-                      </div>
-                    ))
-                  )}
-                </div>
-              </div>
-            </div>
-
-            {/* KPIs */}
-            <div className="glass-panel bg-white/80 dark:bg-[rgba(255,255,255,0.05)] border border-slate-200/90 dark:border-white/12 rounded-3xl p-6 shadow-sm dark:shadow-[0_8px_32px_rgba(0,0,0,0.35)] backdrop-blur-xl h-full flex flex-col justify-between">
-              <div>
-                <div className="flex items-center gap-2 mb-4 pb-3 border-b border-slate-200/80 dark:border-white/10">
-                  <BarChart2 className="w-4 h-4 text-purple-600 dark:text-purple-400" />
-                  <h2 className="text-sm font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">KPI Target Trackers</h2>
-                </div>
-
-                <div className="space-y-3.5 max-h-[360px] overflow-y-auto pr-1 scrollbar-thin">
-                  {kpis.length === 0 ? (
-                    <div className="text-center py-12 flex flex-col items-center justify-center space-y-2">
-                      <div className="w-10 h-10 rounded-2xl bg-cyan-500/15 border border-cyan-500/30 text-cyan-600 dark:text-cyan-400 flex items-center justify-center shadow-lg shadow-cyan-500/10">
-                        <BarChart2 className="w-5 h-5" />
-                      </div>
-                      <h4 className="text-xs font-extrabold text-slate-900 dark:text-white">No Target Trackers Established</h4>
-                      <p className="text-[11px] text-slate-600 dark:text-gray-400 max-w-xs">Campaign performance targets will appear here once configured.</p>
-                    </div>
-                  ) : (
-                    kpis.map(kpi => {
-                      const pct = Math.min(100, Math.round((kpi.current_value / kpi.target_value) * 100));
-                      return (
-                        <div key={kpi.id} className="p-3.5 rounded-xl border border-slate-200/80 dark:border-white/10 bg-slate-50 dark:bg-white/5 relative overflow-hidden">
-                          <h3 className="text-xs font-bold mb-2 truncate pr-8 text-slate-900 dark:text-gray-200">{kpi.name}</h3>
-                          <div className="flex items-baseline gap-1 mb-1.5">
-                            <span className="text-lg font-black text-slate-900 dark:text-white">{kpi.current_value.toLocaleString()}</span>
-                            <span className="text-[10px] text-slate-500 dark:text-gray-400">/ {kpi.target_value.toLocaleString()} {kpi.unit}</span>
-                          </div>
-                          <div className="h-1.5 w-full rounded-full overflow-hidden border border-slate-200 dark:border-white/5 bg-slate-200 dark:bg-white/5">
-                            <div className="h-full bg-gradient-to-r from-purple-500 to-cyan-400 rounded-full" style={{ width: `${pct}%` }} />
-                          </div>
-                          <span className="absolute top-3.5 right-3 text-[10px] font-extrabold text-cyan-600 dark:text-cyan-400">{pct}%</span>
-                        </div>
-                      );
-                    })
-                  )}
-                </div>
-              </div>
-            </div>
-
-            {/* Recent activity timeline */}
-            <div className="h-full">
-              {token && (
-                <RecentUploadsTimeline 
-                  token={token} 
-                  refreshTrigger={refreshTrigger} 
-                />
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* ── TAB 6: LOG CUSTOM TASKS ── */}
         {activeTab === 'tasks' && (
           <div className="max-w-2xl mx-auto space-y-6">
             <div className="glass-panel bg-[rgba(255,255,255,0.05)] border border-white/12 rounded-3xl p-6 sm:p-8 shadow-[0_8px_32px_rgba(0,0,0,0.35)] backdrop-blur-xl">
@@ -1233,15 +1147,11 @@ export default function DashboardPage() {
           projects={projects}
           defaultProjectId={selectedProject?.id}
           onClose={() => setShowRequestModal(false)}
-          onSuccess={async () => {
+          onSuccess={() => {
             setShowRequestModal(false);
-            setRefreshTrigger(prev => prev + 1);
-            try {
-              const sumRes = await assetApi.summary(token);
-              setSummary(sumRes);
-            } catch (e) {
-              console.error(e);
-            }
+            setRefreshTrigger(previous => previous + 1);
+            handleTabChange('requests');
+            void loadDashboard(token);
           }}
         />
       )}
@@ -1278,91 +1188,5 @@ export default function DashboardPage() {
         </PortalDialog>
       )}
     </PortalShell>
-  );
-}
-
-function DashboardSummarySection({ 
-  summary, 
-  requests = [], 
-  selectedProject = null, 
-}: { 
-  summary: any; 
-  requests?: any[]; 
-  selectedProject?: any; 
-}) {
-  // Filter briefs specifically for active workspace if selected
-  const activeReqs = selectedProject
-    ? requests.filter(r => 
-        (r.project_id && r.project_id === selectedProject.id) ||
-        (r.project_name && r.project_name.toLowerCase() === selectedProject.name.toLowerCase()) ||
-        (r.service_type && r.service_type.toLowerCase() === selectedProject.name.toLowerCase())
-      )
-    : requests;
-
-  const workInProgress = activeReqs.filter(r => 
-    r.status === 'pending' || isCreativeProduction(r.status) || r.status === 'assigned' || r.status === 'review'
-  ).length;
-
-  const completedBriefs = activeReqs.filter(r => 
-    r.status === 'completed' || r.status === 'approved'
-  ).length;
-
-  const needsRevision = activeReqs.filter(r => 
-    r.status === 'needs_revision'
-  ).length;
-
-  const primaryCards = [
-    {
-      title: 'Total Assets',
-      value: summary?.total_assets ?? 0,
-      context: summary?.total_assets ? 'Delivered campaign materials' : 'Nothing delivered yet — first assets will appear here.',
-      icon: FolderOpen,
-    },
-    {
-      title: 'Approved Assets',
-      value: summary?.approved_assets ?? 0,
-      context: summary?.approved_assets ? 'Ready for production & launch' : 'No approved deliverables yet — pending review.',
-      icon: CheckCircle2,
-    },
-    {
-      title: 'Pending Review',
-      value: summary?.pending_review ?? activeReqs.filter(r => r.status === 'review').length,
-      context: (summary?.pending_review || activeReqs.filter(r => r.status === 'review').length) ? 'Awaiting client approval' : '0 pending items — log a request to get started.',
-      icon: Clock,
-    },
-  ];
-
-  const secondaryCards = [
-    {
-      title: 'Needs Revision',
-      value: needsRevision,
-      context: 'Revision requests logged',
-      icon: AlertTriangle,
-    },
-    {
-      title: 'Work In Progress',
-      value: workInProgress,
-      context: `${workInProgress} active brief${workInProgress === 1 ? '' : 's'} in this workspace`,
-      icon: Sparkles,
-    },
-    {
-      title: 'Completed Briefs',
-      value: completedBriefs,
-      context: 'Finished & approved deliverables',
-      icon: CheckCircle2,
-    },
-  ];
-
-  return (
-    <div className="portal-snapshot-grid">
-      {[...primaryCards, ...secondaryCards].map((card) => (
-        <div key={card.title} className="portal-snapshot portal-surface">
-          <span className="portal-metric-icon"><card.icon size={17} aria-hidden="true" /></span>
-          <strong>{card.value}</strong>
-          <h3>{card.title}</h3>
-          <p>{card.context}</p>
-        </div>
-      ))}
-    </div>
   );
 }

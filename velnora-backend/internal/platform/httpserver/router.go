@@ -86,7 +86,7 @@ func NewRouter(db *pgxpool.Pool, cfg *config.Config) chi.Router {
 	supportCtrl := controller.NewSupportCtrl(supportSvc)
 	hrCtrl := controller.NewHRCtrl(hrSvc)
 	assetCtrl := controller.NewAssetCtrl(assetSvc)
-	creativeRequestCtrl := controller.NewCreativeRequestCtrl(creativeRequestSvc)
+	creativeRequestCtrl := controller.NewCreativeRequestCtrl(creativeRequestSvc, projectSvc)
 	creativeCommentCtrl := controller.NewCreativeCommentCtrl(creativeCommentSvc)
 	pricingCtrl := controller.NewPricingCtrl(pricingSvc)
 	departmentCtrl := controller.NewServiceDepartmentCtrl(repository.NewServiceDepartmentRepo(db))
@@ -171,7 +171,10 @@ func NewRouter(db *pgxpool.Pool, cfg *config.Config) chi.Router {
 
 		// User
 		rr.Get("/me", userCtrl.Me)
+		rr.With(middleware.RequireRole("client")).Get("/client/notifications", staff.ClientNotifications)
+		rr.With(middleware.RequireRole("client")).Patch("/client/notifications", staff.ReadClientNotifications)
 		rr.Get("/assignment-workflow", staff.Queue)
+		rr.With(middleware.RequireRole("admin")).Post("/admin/projects/{id}/brief", staff.CreateProjectBrief)
 		rr.Post("/assignment-workflow/{id}/transition", staff.Transition)
 		rr.Get("/assignment-workflow/team", staff.Team)
 		rr.With(middleware.RequireRole("admin")).Get("/admin/staff-structure", staff.Structure)

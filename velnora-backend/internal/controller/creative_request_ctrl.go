@@ -17,11 +17,12 @@ import (
 )
 
 type CreativeRequestCtrl struct {
-	svc domain.CreativeRequestService
+	projects domain.ProjectService
+	svc      domain.CreativeRequestService
 }
 
-func NewCreativeRequestCtrl(svc domain.CreativeRequestService) *CreativeRequestCtrl {
-	return &CreativeRequestCtrl{svc: svc}
+func NewCreativeRequestCtrl(svc domain.CreativeRequestService, projects domain.ProjectService) *CreativeRequestCtrl {
+	return &CreativeRequestCtrl{svc: svc, projects: projects}
 }
 
 func parseUserID(idVal any) int64 {
@@ -69,6 +70,15 @@ func (c *CreativeRequestCtrl) CreateRequest(w http.ResponseWriter, r *http.Reque
 	if pVal := r.FormValue("project_id"); pVal != "" {
 		if pid, err := strconv.ParseInt(pVal, 10, 64); err == nil && pid > 0 {
 			projectID = &pid
+		}
+	}
+
+	role, _ := middleware.RoleFromContext(r.Context())
+	if role == "client" && projectID != nil {
+		project, err := c.projects.GetProject(r.Context(), *projectID)
+		if err != nil || project == nil || project.ClientID == nil || *project.ClientID != clientID {
+			respond.NotFound(w, "Project not found.")
+			return
 		}
 	}
 

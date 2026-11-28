@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { supabase } from '@/lib/supabase';
 import { authApi } from '@/lib/api';
+import { workspaceForRole } from '@/lib/workspace';
 import AppBackground from '@/components/AppBackground';
 import ThemeToggle from '@/components/ThemeToggle';
 import { Rocket, ShieldCheck, CheckCircle2, AlertCircle, ArrowRight, Sparkles } from 'lucide-react';
@@ -46,14 +47,12 @@ export default function AuthCallbackPage() {
         const res = await authApi.oauthSync(session.access_token);
 
         // Store Go backend JWT token
-        if (res.token) {
-          localStorage.setItem('velnora_token', res.token);
-        }
+        if (!res.token) throw new Error('Could not open your workspace. Please try again.');
+        localStorage.setItem('velnora_token', res.token);
+        if (res.user) localStorage.setItem('velnora_user', JSON.stringify(res.user));
 
         setStep(3); // Launching Dashboard
-        setTimeout(() => {
-          router.push('/dashboard');
-        }, 600);
+        router.replace(res.user ? workspaceForRole(res.user.role) : '/dashboard');
       } catch (err: any) {
         console.error('OAuth Callback Sync Error:', err);
         setError(err.message || 'Authentication sync failed. Please try logging in again.');

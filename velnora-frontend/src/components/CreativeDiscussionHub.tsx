@@ -43,7 +43,7 @@ function threadDate(value: string) {
   return new Date(value).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 }
 
-function Thread({ brief, token, user, onBack }: { brief: CreativeRequest; token: string; user: User; onBack: () => void }) {
+function Thread({ brief, token, user, onBack }: { brief: CreativeRequest; token: string; user: User; onBack?: () => void }) {
   const [comments, setComments] = useState<CreativeComment[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
@@ -116,18 +116,21 @@ function Thread({ brief, token, user, onBack }: { brief: CreativeRequest; token:
     }
   }
 
+  const clientView = user.role === 'client';
+  const showHeader = Boolean(onBack) || !clientView;
+
   return (
-    <section className="brief-chat-thread" aria-labelledby={threadHeadingId}>
-      <header className="brief-chat-thread-header">
-        <button type="button" className="brief-chat-back" onClick={onBack}><ArrowLeft size={17} aria-hidden="true" /> Discussions</button>
+    <section className="brief-chat-thread" data-compact={!showHeader} aria-labelledby={onBack ? threadHeadingId : undefined} aria-label={onBack ? undefined : 'Brief conversation'}>
+      {showHeader && <header className="brief-chat-thread-header">
+        {onBack && <button type="button" className="brief-chat-back" onClick={onBack}><ArrowLeft size={17} aria-hidden="true" /> Discussions</button>}
         <div className="brief-chat-thread-title">
           <div>
-            <h3 id={threadHeadingId}>{brief.title}</h3>
-            <p>#{brief.id} · {brief.project_name || 'General workspace'} · {brief.assigned_name || 'Unassigned'}</p>
+            {onBack && <h3 id={threadHeadingId}>{brief.title}</h3>}
+            {!clientView && <p>{onBack && '#' + brief.id + ' · '}{brief.project_name || 'General workspace'}{brief.assigned_name && ' · ' + brief.assigned_name}</p>}
           </div>
-          <span className="brief-chat-status">{statusLabel(brief.status)}</span>
+          {!clientView && <span className="brief-chat-status">{statusLabel(brief.status)}</span>}
         </div>
-      </header>
+      </header>}
       <div className="brief-chat-messages" ref={messageArea} role="log" aria-label="Messages" data-lenis-prevent tabIndex={0}
         onScroll={(event) => {
           const area = event.currentTarget;
@@ -142,8 +145,8 @@ function Thread({ brief, token, user, onBack }: { brief: CreativeRequest; token:
               return (
                 <li className="brief-chat-message" key={comment.id} data-own={own}>
                   <div className="brief-chat-message-meta">
-                    <strong>{own ? 'You' : comment.sender_name || comment.sender_email || 'Team member'}</strong>
-                    {!own && comment.sender_role && <span>{comment.sender_role}</span>}
+                    <strong>{own ? 'You' : clientView ? 'Agency team' : comment.sender_name || comment.sender_email || 'Team member'}</strong>
+                    {!own && !clientView && comment.sender_role && <span>{comment.sender_role}</span>}
                     <time dateTime={comment.created_at}>{threadDate(comment.created_at)} · {new Date(comment.created_at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}</time>
                   </div>
                   <div className="brief-chat-message-content">
@@ -188,6 +191,14 @@ function Thread({ brief, token, user, onBack }: { brief: CreativeRequest; token:
   );
 }
 
+export function BriefDiscussion({ brief, token, user }: { brief: CreativeRequest; token: string; user: User }) {
+  return (
+    <div className="brief-chat brief-chat-embedded">
+      <Thread key={brief.id} brief={brief} token={token} user={user} />
+    </div>
+  );
+}
+
 export default function CreativeDiscussionHub({ token, user, initialRequestId, selectedProjectId, selectedProjectName, onClose }: CreativeDiscussionHubProps) {
   const [requests, setRequests] = useState<CreativeRequest[]>([]);
   const [loading, setLoading] = useState(true);
@@ -220,7 +231,7 @@ export default function CreativeDiscussionHub({ token, user, initialRequestId, s
       if (selectedProjectId > 0 ? Number(brief.project_id) !== Number(selectedProjectId) : Boolean(brief.project_id)) return false;
     } else if (selectedProjectName && brief.project_name?.toLowerCase() !== selectedProjectName.toLowerCase()) return false;
     return matchesStatus(brief.status, filter) && (!query || [
-      brief.title, brief.project_name, brief.assigned_name, brief.service_type, `#${brief.id}`,
+      brief.title, brief.project_name, user.role !== 'client' ? brief.assigned_name : undefined, brief.service_type, `#${brief.id}`,
     ].some((value) => value?.toLowerCase().includes(query)));
   });
   const selected = visible.find(({ id }) => id === selectedId) ?? visible[0];
@@ -247,7 +258,7 @@ export default function CreativeDiscussionHub({ token, user, initialRequestId, s
                 <li key={brief.id}>
                   <button type="button" aria-current={selected?.id === brief.id ? 'true' : undefined} onClick={() => { setSelectedId(brief.id); setShowThread(true); }}>
                     <strong>{brief.title}</strong>
-                    <span>#{brief.id} · {brief.project_name || 'General workspace'}</span>
+                    {(user.role !== 'client' || (selectedProjectId == null && !selectedProjectName)) && <span>#{brief.id} · {brief.project_name || 'General workspace'}</span>}
                     <span className="brief-chat-roster-meta"><span>{statusLabel(brief.status)}</span><time dateTime={brief.created_at}>{threadDate(brief.created_at)}</time></span>
                   </button>
                 </li>
